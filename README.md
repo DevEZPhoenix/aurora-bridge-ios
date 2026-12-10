@@ -10,6 +10,8 @@ Cliente iPhone independiente con conexión directa experimental a Wallpaper Engi
 - La conexión y reproducción en el iPhone físico todavía requieren validación. La prueba del cliente de Windows no equivale a una prueba del IPA en iOS.
 - El puente de vídeos 0.2 permanece como alternativa y sus ocho pruebas siguen pasando.
 
+Compilación 0.3 verificada: https://github.com/DevEZPhoenix/aurora-bridge-ios/actions/runs/48464913125 (commit `4ad5866`). Pasaron las pruebas del puente y del protocolo nativo, y las compilaciones para iPhone y simulador. IPA arm64, versión 0.3.0, mínimo iOS 17. Sideloadly confirmó la instalación en el iPhone conectado con iOS 27.2.1 y un perfil de siete días. La conexión y reproducción en ese iPhone quedan pendientes de la prueba manual.
+
 ## Conexión directa con Wallpaper Engine
 
 1. Conecta PC e iPhone a la misma red Wi-Fi privada.
