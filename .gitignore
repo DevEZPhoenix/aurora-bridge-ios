@@ -4,3 +4,7 @@ package/
 *.xcodeproj/
 __pycache__/
 .DS_Store
+simulator/
+screenshots/
+devices.json
+simulator-build.log

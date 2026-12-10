@@ -1,0 +1,79 @@
+import SwiftUI
+import AVKit
+
+@MainActor
+final class PlaybackController: ObservableObject {
+    let player = AVPlayer()
+    @Published var title = "Vista previa"
+    @Published var error: String?
+    private var videos: [LocalVideo] = []
+    private var index = 0
+    private var observer: NSObjectProtocol?
+    private var generation = UUID()
+
+    func start(_ videos: [LocalVideo]) async {
+        self.videos = videos
+        index = 0
+        player.isMuted = true
+        await load()
+    }
+
+    func next() async {
+        guard !videos.isEmpty else { return }
+        index = (index + 1) % videos.count
+        await load()
+    }
+
+    private func load() async {
+        if let observer { NotificationCenter.default.removeObserver(observer); self.observer = nil }
+        guard !videos.isEmpty else { return }
+        let ticket = UUID()
+        generation = ticket
+        error = nil
+        let video = videos[index]
+        title = video.name
+        do {
+            let asset = AVURLAsset(url: video.url)
+            guard try await asset.load(.isPlayable) else { throw BridgeError(message: "Este vídeo utiliza un códec no compatible.") }
+            guard !Task.isCancelled, generation == ticket else { return }
+            let item = AVPlayerItem(asset: asset)
+            player.replaceCurrentItem(with: item)
+            observer = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
+                Task { @MainActor in await self?.next() }
+            }
+            player.play()
+        } catch { self.error = error.localizedDescription }
+    }
+
+    func stop() {
+        generation = UUID()
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+        if let observer { NotificationCenter.default.removeObserver(observer); self.observer = nil }
+    }
+}
+
+struct PlayerView: View {
+    let videos: [LocalVideo]
+    @StateObject private var playback = PlaybackController()
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                if let error = playback.error { Text(error).padding() }
+                else { VideoPlayer(player: playback.player) }
+                if videos.count > 1 {
+                    Button { Task { await playback.next() } } label: { Label("Siguiente vídeo", systemImage: "forward.end.fill") }
+                        .padding(20)
+                }
+            }.background(.black).navigationTitle(playback.title).navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) { Button("Cerrar") { dismiss() } }
+                    if videos.count == 1, let first = videos.first {
+                        ToolbarItem(placement: .topBarTrailing) { ShareLink(item: first.url) { Image(systemName: "square.and.arrow.up") } }
+                    }
+                }
+        }.preferredColorScheme(.dark).tint(Theme.blue)
+            .task { await playback.start(videos) }.onDisappear { playback.stop() }
+    }
+}

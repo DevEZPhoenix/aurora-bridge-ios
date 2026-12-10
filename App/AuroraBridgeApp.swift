@@ -16,6 +16,7 @@ struct RemoteVideo: Decodable, Identifiable {
 
 struct LocalVideo: Identifiable {
     let url: URL
+    let name: String
     var id: String { url.lastPathComponent }
 }
 
@@ -30,6 +31,9 @@ final class Library: ObservableObject {
     @Published var local: [LocalVideo] = []
     @Published var busy = false
     @Published var message: String?
+    @Published var connectedName: String?
+    @Published var playlist: [String] = UserDefaults.standard.stringArray(forKey: "playlist") ?? []
+    private var names: [String: String] = UserDefaults.standard.dictionary(forKey: "videoNames") as? [String: String] ?? [:]
     private let limit: Int64 = 1_073_741_824
     private var connection: (URL, String)?
     private let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -42,7 +46,9 @@ final class Library: ObservableObject {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             local = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
                 .filter { ["mp4", "mov", "m4v"].contains($0.pathExtension.lowercased()) }
-                .sorted { $0.lastPathComponent < $1.lastPathComponent }.map { LocalVideo(url: $0) }
+                .sorted { $0.lastPathComponent < $1.lastPathComponent }.map {
+                    LocalVideo(url: $0, name: names[$0.lastPathComponent] ?? "Vídeo importado")
+                }
         } catch { message = error.localizedDescription }
     }
 
@@ -76,10 +82,66 @@ final class Library: ObservableObject {
         }
     }
 
+    func pair(address: String, pin: String, name: String) async -> Bool {
+        busy = true
+        defer { busy = false }
+        do {
+            let base = try endpoint(address)
+            var req = URLRequest(url: base.appendingPathComponent("pair"))
+            req.httpMethod = "POST"
+            req.timeoutInterval = 15
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try JSONEncoder().encode(["pin": pin])
+            let (data, response) = try await URLSession.shared.data(for: req)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 429 { throw BridgeError(message: "Demasiados intentos. Espera un minuto.") }
+            if status == 410 { throw BridgeError(message: "El PIN caducó. Reinicia el puente en Windows.") }
+            if status == 401 { throw BridgeError(message: "PIN incorrecto. Revisa los cuatro dígitos del puente de Windows.") }
+            try check(response)
+            let result = try JSONDecoder().decode([String: String].self, from: data)
+            guard let token = result["token"] else { throw BridgeError(message: "Respuesta de emparejamiento no válida.") }
+            await connect(address: address, token: token)
+            guard connection != nil else { return false }
+            connectedName = name
+            return true
+        } catch { message = error.localizedDescription; return false }
+    }
+
+    func reload() async {
+        guard let (base, token) = connection else { return }
+        let name = connectedName
+        await connect(address: base.absoluteString, token: token)
+        if connection != nil { connectedName = name }
+    }
+
+    func disconnect() { connection = nil; connectedName = nil; remote = [] }
+
+    var playlistVideos: [LocalVideo] { playlist.compactMap { id in local.first { $0.id == id } } }
+
+    func togglePlaylist(_ video: LocalVideo) {
+        if playlist.contains(video.id) { playlist.removeAll { $0 == video.id } }
+        else { playlist.append(video.id) }
+        savePlaylist()
+    }
+
+    func savePlaylist() { UserDefaults.standard.set(playlist, forKey: "playlist") }
+
+    func removeVideo(_ video: LocalVideo) {
+        do {
+            try FileManager.default.removeItem(at: video.url)
+            names.removeValue(forKey: video.id)
+            UserDefaults.standard.set(names, forKey: "videoNames")
+            playlist.removeAll { $0 == video.id }
+            savePlaylist()
+            refresh()
+        } catch { message = error.localizedDescription }
+    }
+
     func connect(address: String, token: String) async {
         busy = true
         remote = []
         connection = nil
+        connectedName = nil
         defer { busy = false }
         do {
             let base = try endpoint(address)
@@ -114,8 +176,10 @@ final class Library: ObservableObject {
             let dest = directory.appendingPathComponent(item.id + "." + item.ext)
             if FileManager.default.fileExists(atPath: dest.path) { try FileManager.default.removeItem(at: dest) }
             try FileManager.default.moveItem(at: temp, to: dest)
+            names[dest.lastPathComponent] = item.name
+            UserDefaults.standard.set(names, forKey: "videoNames")
             refresh()
-            message = "Vídeo guardado. Ábrelo en la pestaña Mi biblioteca."
+            message = "Vídeo guardado. Ábrelo en Fondos."
         } catch { message = error.localizedDescription }
     }
 
@@ -130,6 +194,8 @@ final class Library: ObservableObject {
             }
             let dest = directory.appendingPathComponent(UUID().uuidString + "." + ext)
             try FileManager.default.copyItem(at: url, to: dest)
+            names[dest.lastPathComponent] = url.deletingPathExtension().lastPathComponent
+            UserDefaults.standard.set(names, forKey: "videoNames")
             refresh()
         } catch { message = error.localizedDescription }
     }
@@ -143,110 +209,3 @@ final class Library: ObservableObject {
     }
 }
 
-struct ContentView: View {
-    @StateObject private var library = Library()
-    @AppStorage("bridgeAddress") private var address = ""
-    @State private var token = ""
-    @State private var importing = false
-    @State private var selected: LocalVideo?
-
-    var body: some View {
-        TabView {
-            NavigationStack {
-                Form {
-                    Section("Conectar con Windows") {
-                        TextField("http://192.168.1.20:8765", text: $address)
-                            .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                        SecureField("Código del puente", text: $token)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        Button("Conectar / actualizar") { Task { await library.connect(address: address, token: token) } }
-                            .disabled(library.busy)
-                    }
-                    Section("Vídeos del PC") {
-                        if library.busy { ProgressView("Procesando…") }
-                        ForEach(library.remote) { item in
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text(item.name).lineLimit(2)
-                                    Text(ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file))
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Button { Task { await library.download(item) } } label: {
-                                    Image(systemName: "arrow.down.circle.fill").font(.title2)
-                                }.disabled(library.busy).accessibilityLabel("Descargar " + item.name)
-                            }
-                        }
-                    }
-                    Section {
-                        Text("Comparte vídeos desde tu PC usando el puente incluido. Ambos dispositivos deben estar en la misma red Wi-Fi privada.")
-                    }
-                }.navigationTitle("Aurora Bridge")
-            }.tabItem { Label("Mi PC", systemImage: "desktopcomputer") }
-            NavigationStack {
-                List {
-                    if library.local.isEmpty {
-                        ContentUnavailableView("Tu biblioteca está vacía", systemImage: "film", description: Text("Descarga un vídeo del PC o impórtalo desde Archivos."))
-                    }
-                    ForEach(Array(library.local.enumerated()), id: \.element.id) { index, item in
-                        Button { selected = item } label: { Label("Vídeo \(index + 1)", systemImage: "play.rectangle") }
-                    }.onDelete(perform: library.delete)
-                }.navigationTitle("Mi biblioteca")
-                    .toolbar { Button("Importar") { importing = true } }
-            }.tabItem { Label("Mi biblioteca", systemImage: "film.stack") }
-            NavigationStack {
-                Form {
-                    Section("Prototipo 0.1") {
-                        Text("Transferencia local y reproducción de vídeos dentro de esta app. No establece fondos de pantalla de iOS.")
-                        Text("Proyecto independiente, sin afiliación con Wallpaper Engine o Steam. No usa el emparejamiento oficial ni interpreta escenas de Workshop.")
-                    }
-                    Section("Formatos") {
-                        Text("MP4, MOV y M4V con un códec compatible con el iPhone. Recomendado: H.264 o HEVC. Máximo 1 GB por archivo.")
-                    }
-                }.navigationTitle("Acerca de")
-            }.tabItem { Label("Información", systemImage: "info.circle") }
-        }.tint(.indigo)
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.movie]) { result in
-                switch result {
-                case .success(let url): library.importFile(url)
-                case .failure(let error): library.message = error.localizedDescription
-                }
-            }
-            .sheet(item: $selected) { item in PlayerView(url: item.url) }
-            .alert("Aurora Bridge", isPresented: Binding(get: { library.message != nil }, set: { if !$0 { library.message = nil } })) {
-                Button("Aceptar") { library.message = nil }
-            } message: { Text(library.message ?? "") }
-    }
-}
-
-struct PlayerView: View {
-    let url: URL
-    @Environment(\.dismiss) private var dismiss
-    @State private var player: AVQueuePlayer?
-    @State private var looper: AVPlayerLooper?
-    @State private var error: String?
-    var body: some View {
-        NavigationStack {
-            VStack {
-                if let error { Text(error).padding() }
-                else { VideoPlayer(player: player) }
-            }.background(.black)
-                .navigationTitle("Vista previa").navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { Button("Cerrar") { dismiss() } }
-                    ToolbarItem(placement: .topBarTrailing) { ShareLink(item: url) { Image(systemName: "square.and.arrow.up") } }
-                }
-        }.task {
-            do {
-                let asset = AVURLAsset(url: url)
-                guard try await asset.load(.isPlayable) else { throw BridgeError(message: "Este códec no es compatible con el iPhone.") }
-                guard !Task.isCancelled else { return }
-                let queue = AVQueuePlayer()
-                queue.isMuted = true
-                looper = AVPlayerLooper(player: queue, templateItem: AVPlayerItem(asset: asset))
-                player = queue
-                queue.play()
-            } catch { self.error = error.localizedDescription }
-        }.onDisappear { player?.pause(); looper = nil; player = nil }
-    }
-}

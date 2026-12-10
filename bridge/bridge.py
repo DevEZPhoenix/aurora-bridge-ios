@@ -5,6 +5,9 @@ import hmac
 import json
 import secrets
 import shutil
+import socket
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -33,12 +36,67 @@ def catalog(root):
     return entries, files
 
 
-def make_handler(root, token):
+class Pairing:
+    def __init__(self, token, pin=None, now=time.monotonic):
+        self.token = token
+        self.pin = pin or f"{secrets.randbelow(10000):04d}"
+        self.now = now
+        self.expires = now() + 600
+        self.attempts = []
+        self.lock = threading.Lock()
+
+    def exchange(self, pin):
+        with self.lock:
+            now = self.now()
+            if now >= self.expires:
+                return 410, {"error": "PIN expired"}
+            self.attempts = [stamp for stamp in self.attempts if now - stamp < 60]
+            if len(self.attempts) >= 5:
+                return 429, {"error": "Wait one minute"}
+            if not isinstance(pin, str) or not hmac.compare_digest(pin.encode(), self.pin.encode()):
+                self.attempts.append(now)
+                return 401, {"error": "Invalid PIN"}
+            return 200, {"token": self.token}
+
+
+def make_handler(root, token, pairing=None):
     root = Path(root).resolve(strict=True)
 
     class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(15)
+
         def log_message(self, *args):
             pass  # No imprimir cabeceras ni códigos de acceso.
+
+        def json_response(self, status, value):
+            data = json.dumps(value, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_POST(self):
+            if self.path != "/pair" or pairing is None:
+                self.send_error(404)
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 128:
+                    self.send_error(400)
+                    return
+                body = json.loads(self.rfile.read(length))
+                if not isinstance(body, dict):
+                    self.send_error(400)
+                    return
+            except (ValueError, OSError):
+                self.send_error(400)
+                return
+            status, value = pairing.exchange(body.get("pin"))
+            self.json_response(status, value)
 
         def do_GET(self):
             auth = self.headers.get("Authorization", "")
@@ -91,13 +149,29 @@ def main():
     parser.add_argument("--folder", required=True, type=Path, help="Carpeta de vídeos que quieres compartir")
     parser.add_argument("--host", default="127.0.0.1", help="IPv4 local del PC para conectar el iPhone")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--name", default=socket.gethostname(), help="Nombre del equipo en el iPhone")
     args = parser.parse_args()
     if not args.folder.is_dir():
         parser.error("La carpeta no existe")
     token = secrets.token_urlsafe(24)
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(args.folder, token))
+    pairing = Pairing(token)
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(args.folder, token, pairing))
+    discovery = None
+    try:
+        from zeroconf import Zeroconf, ServiceInfo
+        if args.host not in ("127.0.0.1", "0.0.0.0"):
+            discovery = Zeroconf(interfaces=[args.host])
+            service = ServiceInfo("_aurorabridge._tcp.local.", f"{args.name}._aurorabridge._tcp.local.",
+                                  addresses=[socket.inet_aton(args.host)], port=args.port,
+                                  properties={"version": "2"})
+            discovery.register_service(service, allow_name_change=True)
+            print("Detección automática activada.", flush=True)
+    except ImportError:
+        print("Detección automática opcional: instala requirements.txt. Puedes conectar por IP.", flush=True)
+    except Exception as error:
+        print(f"Detección automática no disponible ({type(error).__name__}). Conecta por IP.", flush=True)
     print(f"Dirección: http://{args.host}:{args.port}", flush=True)
-    print(f"Código: {token}", flush=True)
+    print(f"PIN: {pairing.pin} (válido durante 10 minutos)", flush=True)
     print("Usa una red privada de confianza. El puente usa HTTP local. Ctrl+C para detener.", flush=True)
     try:
         server.serve_forever()
@@ -105,6 +179,8 @@ def main():
         pass
     finally:
         server.server_close()
+        if discovery:
+            discovery.close()
 
 
 if __name__ == "__main__":
