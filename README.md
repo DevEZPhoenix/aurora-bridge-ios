@@ -4,7 +4,7 @@ Cliente iPhone independiente y puente Windows para transferir y previsualizar v�
 
 ## Estado
 
-Código preparado para iPhone (arm64, iOS 17 o posterior). La compatibilidad específica con iPhone 14 / iOS 27.2.1 requiere compilación e instalación reales. No se incluye un IPA compilado hasta ejecutar el flujo de GitHub Actions. No confundir este proyecto fuente con una app lista para instalar.
+Compilación Release para iPhone completada correctamente en GitHub Actions: https://github.com/DevEZPhoenix/aurora-bridge-ios/actions/runs/48458452415 . El IPA generado contiene un ejecutable arm64 y requiere firma local antes de instalarlo. Las cuatro pruebas del puente pasaron en Windows y en el ejecutor macOS. La instalación y reproducción en un iPhone 14 con iOS 27.2.1 todavía no se han probado.
 
 ## Generar el IPA desde Windows
 
