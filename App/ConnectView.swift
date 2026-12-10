@@ -104,7 +104,8 @@ struct PairView: View {
                             .overlay(RoundedRectangle(cornerRadius: 4).stroke(Theme.blue, lineWidth: focused && index == pin.count ? 2 : 1))
                     }
                 }.allowsHitTesting(false)
-                TextField("PIN de cuatro dígitos", text: $pin)
+                TextField("", text: $pin)
+                    .accessibilityLabel("PIN de cuatro dígitos")
                     .keyboardType(.numberPad).textContentType(.oneTimeCode).focused($focused)
                     .foregroundStyle(.clear).tint(.clear).opacity(0.025)
                     .frame(width: 230, height: 56)

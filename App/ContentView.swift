@@ -64,7 +64,7 @@ struct ContentView: View {
             }.padding(.top, 12).padding(.bottom, 8).background(Theme.bar)
         }.background(Theme.background).preferredColorScheme(.dark).tint(Theme.blue)
             .safeAreaInset(edge: .bottom, spacing: 0) { Theme.bar.frame(height: 0) }
-            .sheet(isPresented: $connecting) { ConnectView(library: library) }
+            .fullScreenCover(isPresented: $connecting) { ConnectView(library: library) }
             .sheet(isPresented: $information) { informationView }
             .sheet(item: $playback) { PlayerView(videos: $0.videos) }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.movie]) { result in
