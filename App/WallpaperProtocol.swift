@@ -143,10 +143,17 @@ final class WallpaperWire: @unchecked Sendable {
 }
 
 enum WallpaperEvent: Sendable {
+    case paired(WallpaperPairing)
     case connected
     case progress(String, Double)
     case received(URL, String)
     case cancelled
+}
+
+struct WallpaperPairing: Codable, Sendable {
+    let identity: String
+    let exponent: Data
+    let modulus: Data
 }
 
 final class WallpaperSession: @unchecked Sendable {
@@ -154,19 +161,23 @@ final class WallpaperSession: @unchecked Sendable {
     init(host: String, port: UInt16 = 7889) { wire = WallpaperWire(host: host, port: port) }
     func cancel() { wire.close() }
 
-    func run(pin: String, folder: URL, event: @escaping @Sendable (WallpaperEvent) async -> Void) async throws {
+    func run(pin: String, pairing: WallpaperPairing? = nil, folder: URL, event: @escaping @Sendable (WallpaperEvent) async -> Void) async throws {
         defer { wire.close() }
         try await wire.open()
         let exponent = try await wire.frame()
         let modulus = try await wire.frame()
         let publicKey = try WallpaperCrypto.publicKey(exponent: exponent, modulus: modulus)
         let iv = try WallpaperCrypto.random(16), key = try WallpaperCrypto.random(32)
-        // A fresh session identity requires explicit desktop PIN approval every time.
-        for value in [Data(UUID().uuidString.lowercased().utf8), iv, key] {
-            try await wire.sendFrame(WallpaperCrypto.rsa(value, key: publicKey))
+        let identity = pairing?.identity ?? UUID().uuidString.lowercased()
+        let trustedKey = try pairing.map { try WallpaperCrypto.publicKey(exponent: $0.exponent, modulus: $0.modulus) } ?? publicKey
+        // The greeting key identifies this connection. A paired session wraps its
+        // AES material with the key trusted during the PIN-authorized first session.
+        try await wire.sendFrame(WallpaperCrypto.rsa(Data(identity.utf8), key: publicKey))
+        for value in [iv, key] {
+            try await wire.sendFrame(WallpaperCrypto.rsa(value, key: trustedKey))
         }
         let request: [String: Any] = ["pin": pin, "name": "Aurora iPhone", "deviceUserName": "Aurora iPhone",
-            "displayWidth": 1170, "displayHeight": 2532, "version": 4, "mpkgVersion": "PKGM0020", "appVersion": "0.3.0"]
+            "displayWidth": 1170, "displayHeight": 2532, "version": 4, "mpkgVersion": "PKGM0020", "appVersion": "0.4.0"]
         try await wire.sendFrame(WallpaperCrypto.aes(JSONSerialization.data(withJSONObject: request), key: key, iv: iv, encrypt: true))
         func message() async throws -> [String: Any] {
             let data = try await wire.frame()
@@ -180,6 +191,7 @@ final class WallpaperSession: @unchecked Sendable {
         guard response["status"] as? String == "AuthOK" else {
             throw WallpaperError.invalid("Wallpaper Engine rechazó el PIN. Abre Dispositivo → Conectar otro dispositivo y usa el PIN nuevo.")
         }
+        await event(.paired(pairing ?? WallpaperPairing(identity: identity, exponent: exponent, modulus: modulus)))
         await event(.connected)
         let heartbeat = Task {
             do {
@@ -217,6 +229,7 @@ final class WallpaperSession: @unchecked Sendable {
                     throw WallpaperError.invalid("El envío supera 1 GB o tiene un nombre no compatible.")
                 }
                 total = size.int64Value; remaining = total
+                title = String((command["title"] as? String ?? title).prefix(200))
                 let id = UUID().uuidString
                 temporary = folder.appendingPathComponent(id + ".partial")
                 destination = folder.appendingPathComponent(id + ".mpkg")

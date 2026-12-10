@@ -56,12 +56,17 @@ final class PlaybackController: ObservableObject {
 struct PlayerView: View {
     let videos: [LocalVideo]
     @StateObject private var playback = PlaybackController()
+    @State private var exporting = false
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 if let error = playback.error { Text(error).padding() }
                 else { VideoPlayer(player: playback.player) }
+                if videos.count == 1 {
+                    Button("Preparar fondo para el iPhone") { playback.player.pause(); exporting = true }
+                        .buttonStyle(BlueButton(compact: true)).padding(16)
+                }
                 if videos.count > 1 {
                     Button { Task { await playback.next() } } label: { Label("Siguiente vídeo", systemImage: "forward.end.fill") }
                         .padding(20)
@@ -74,6 +79,7 @@ struct PlayerView: View {
                     }
                 }
         }.preferredColorScheme(.dark).tint(Theme.blue)
+            .sheet(isPresented: $exporting) { if let first = videos.first { WallpaperExportView(video: first) } }
             .task { await playback.start(videos) }.onDisappear { playback.stop() }
     }
 }

@@ -17,6 +17,10 @@ jobs:
           .protocol-venv/bin/pip install cryptography==46.0.3
           swiftc -swift-version 5 -parse-as-library App/WallpaperProtocol.swift App/WallpaperPackage.swift tests/ProtocolCheck.swift -o protocol-check
           .protocol-venv/bin/python tests/protocol_fixture.py ./protocol-check
+      - name: Test photo and Live Photo conversion
+        run: |
+          swiftc -swift-version 5 -parse-as-library App/WallpaperProtocol.swift App/LivePhotoBuilder.swift tests/LivePhotoCheck.swift -o livephoto-check
+          ./livephoto-check
       - name: Install project generator
         run: brew install xcodegen
       - name: Generate Xcode project

@@ -22,7 +22,7 @@ def package():
         data += payload
     return table + data
 
-def serve(listener, errors):
+def serve_connection(listener, errors, previous):
     try:
         conn, _ = listener.accept()
         with conn:
@@ -46,7 +46,10 @@ def serve(listener, errors):
             public = private.public_key().public_numbers()
             for value in [public.e, public.n]: send(value.to_bytes((value.bit_length()+7)//8, 'big'))
             oaep = asymmetric_padding.OAEP(mgf=asymmetric_padding.MGF1(hashes.SHA1()), algorithm=hashes.SHA1(), label=None)
-            identity, iv, key = [private.decrypt(frame(), oaep) for _ in range(3)]
+            identity = private.decrypt(frame(), oaep)
+            trusted = previous.get('key', private)
+            iv, key = [trusted.decrypt(frame(), oaep) for _ in range(2)]
+            if previous: assert identity == previous['identity']
             assert len(identity) == 36 and len(iv) == 16 and len(key) == 32
             def crypt(data, encrypt):
                 cipher = Cipher(algorithms.AES(key), modes.CBC(iv))
@@ -57,7 +60,8 @@ def serve(listener, errors):
                 p = padding.PKCS7(128).unpadder(); return p.update(data) + p.finalize()
             def message(obj): send(crypt(json.dumps(obj).encode(), True))
             auth = json.loads(crypt(frame(), False))
-            assert auth['pin'] == '5678' and auth['version'] == 4 and auth['mpkgVersion'] == 'PKGM0020'
+            assert auth['pin'] == ('' if previous else '5678') and auth['version'] == 4 and auth['mpkgVersion'] == 'PKGM0020'
+            previous.update(key=trusted, identity=identity)
             message({'status': 'AuthOK'})
             message({'command': 'heartbeat'})
             body = package()
@@ -70,6 +74,12 @@ def serve(listener, errors):
                     send(crypt(block, True))
             while conn.recv(1024): pass
     except Exception as error: errors.append(error)
+
+def serve(listener, errors):
+    previous = {}
+    for _ in range(2):
+        serve_connection(listener, errors, previous)
+        if errors: return
 
 if __name__ == '__main__':
     with socket.socket() as listener:

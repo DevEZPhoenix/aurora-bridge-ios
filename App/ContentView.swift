@@ -42,7 +42,7 @@ struct ContentView: View {
             HStack {
                 Text("Aurora Bridge").font(.system(size: 25, weight: .bold))
                 Spacer()
-                if tab == 0 { Text("\(library.local.count)").foregroundStyle(Theme.secondary) }
+                if tab == 0 { Text("\(library.local.count + wallpaper.packages.count)").foregroundStyle(Theme.secondary) }
             }.padding(.horizontal, 20).frame(height: 66).background(Theme.bar)
             Button { connecting = true } label: {
                 HStack(spacing: 8) {
@@ -52,6 +52,12 @@ struct ContentView: View {
                 }.foregroundStyle(Color(white: 0.85)).frame(maxWidth: .infinity).frame(height: 38)
                     .background(Color(white: 0.20))
             }.buttonStyle(.plain)
+            if let fraction = wallpaper.progress {
+                VStack(spacing: 4) {
+                    Text(wallpaper.status).font(.caption).lineLimit(2)
+                    ProgressView(value: fraction).tint(Theme.blue)
+                }.padding(10).background(Theme.bar)
+            }
             Group {
                 switch tab {
                 case 0: wallpapers
@@ -67,7 +73,16 @@ struct ContentView: View {
         }.background(Theme.background).preferredColorScheme(.dark).tint(Theme.blue)
             .safeAreaInset(edge: .bottom, spacing: 0) { Theme.bar.frame(height: 0) }
             .fullScreenCover(isPresented: $connecting) { ConnectView(library: library, wallpaper: wallpaper) }
-            .onChange(of: scenePhase) { _, phase in if phase == .background { wallpaper.disconnect() } }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background { wallpaper.suspend() }
+                if phase == .active { wallpaper.resume(library: library) }
+            }
+            .onChange(of: wallpaper.receiptCount) { _, _ in tab = 0 }
+            .task {
+                await wallpaper.restoreReceived(library: library)
+                if !wallpaper.packages.isEmpty { tab = 0 }
+                wallpaper.resume(library: library)
+            }
             .sheet(isPresented: $information) { informationView }
             .sheet(item: $playback) { PlayerView(videos: $0.videos) }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.movie]) { result in
@@ -121,10 +136,28 @@ struct ContentView: View {
 
     private var wallpapers: some View {
         ScrollView {
-            if library.local.isEmpty {
+            if library.local.isEmpty && wallpaper.packages.isEmpty {
                 emptyState("Aún no tienes fondos", icon: "photo.on.rectangle.angled", description: "Importa un vídeo o vincula tu PC para comenzar.")
                 Button("Añadir un vídeo") { tab = 2 }.buttonStyle(BlueButton(compact: true)).padding(.horizontal, 40)
             } else {
+                ForEach(wallpaper.packages) { package in
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label(package.title, systemImage: "shippingbox.fill").font(.headline)
+                        Text(package.record.message ?? "Fondo recibido; revisando el formato…")
+                            .font(.subheadline).foregroundStyle(Theme.secondary)
+                        Text("En el PC: clic derecho en este fondo → Enviar a dispositivo móvil → Aurora iPhone → Alto rendimiento. Equilibrada y Calidad alta envían una escena que iOS no puede reproducir.")
+                            .font(.subheadline)
+                        HStack {
+                            ShareLink(item: package.url) { Label("Compartir", systemImage: "square.and.arrow.up") }
+                            Spacer()
+                            Button("Revisar") { Task { await wallpaper.importPackage(package.url, title: package.title, library: library) } }
+                                .disabled(wallpaper.importing)
+                            Button(role: .destructive) { wallpaper.removePackage(package) } label: { Image(systemName: "trash") }
+                                .accessibilityLabel("Eliminar paquete " + package.title)
+                        }
+                    }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.bar).clipShape(RoundedRectangle(cornerRadius: 8)).padding(.horizontal, 16).padding(.top, 14)
+                }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
                     ForEach(library.local) { video in
                         Button { playback = Playback(videos: [video]) } label: {
@@ -197,8 +230,8 @@ struct ContentView: View {
                     Label("Tus vídeos, desde el PC", systemImage: "desktopcomputer").font(.title2.bold())
                     Text("El puente puede compartir vídeos MP4, MOV y M4V de una carpeta que tú elijas, incluidos vídeos compatibles de tu biblioteca local.")
                     Text("La conexión directa experimental usa el PIN de Wallpaper Engine. Envía escenas con Alto rendimiento para recibir un vídeo prerenderizado. Las escenas interactivas y los fondos web no se reproducen en esta versión.")
-                    Text("iOS permite la reproducción dentro de esta app. Esta versión no aplica fondos animados al sistema ni exporta Live Photos.")
-                    Text("Aurora Bridge 0.3 · Proyecto independiente").font(.footnote).foregroundStyle(Theme.secondary)
+                    Text("Abre un vídeo y pulsa Preparar fondo para guardarlo como foto o Live Photo. Después debes elegirlo en Ajustes → Fondo de pantalla. iOS decide si admite el movimiento de cada Live Photo; no se reproduce continuamente como en Android.")
+                    Text("Aurora Bridge 0.4 · Proyecto independiente").font(.footnote).foregroundStyle(Theme.secondary)
                 }.padding(24)
             }.background(Theme.background).navigationTitle("Información").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Cerrar") { information = false } }
