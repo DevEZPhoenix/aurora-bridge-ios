@@ -154,6 +154,7 @@ struct WallpaperPairing: Codable, Sendable {
     let identity: String
     let exponent: Data
     let modulus: Data
+    let pin: String
 }
 
 final class WallpaperSession: @unchecked Sendable {
@@ -176,7 +177,7 @@ final class WallpaperSession: @unchecked Sendable {
         for value in [iv, key] {
             try await wire.sendFrame(WallpaperCrypto.rsa(value, key: trustedKey))
         }
-        let request: [String: Any] = ["pin": pin, "name": "Aurora iPhone", "deviceUserName": "Aurora iPhone",
+        let request: [String: Any] = ["pin": pairing?.pin ?? pin, "name": "Aurora iPhone", "deviceUserName": "Aurora iPhone",
             "displayWidth": 1170, "displayHeight": 2532, "version": 4, "mpkgVersion": "PKGM0020", "appVersion": "0.4.0"]
         try await wire.sendFrame(WallpaperCrypto.aes(JSONSerialization.data(withJSONObject: request), key: key, iv: iv, encrypt: true))
         func message() async throws -> [String: Any] {
@@ -191,7 +192,7 @@ final class WallpaperSession: @unchecked Sendable {
         guard response["status"] as? String == "AuthOK" else {
             throw WallpaperError.invalid("Wallpaper Engine rechazó el PIN. Abre Dispositivo → Conectar otro dispositivo y usa el PIN nuevo.")
         }
-        await event(.paired(pairing ?? WallpaperPairing(identity: identity, exponent: exponent, modulus: modulus)))
+        await event(.paired(pairing ?? WallpaperPairing(identity: identity, exponent: exponent, modulus: modulus, pin: pin)))
         await event(.connected)
         let heartbeat = Task {
             do {

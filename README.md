@@ -1,81 +1,53 @@
-# Aurora Bridge — prototipo 0.3
+# Aurora Bridge 0.4
 
-Cliente iPhone independiente con conexión directa experimental a Wallpaper Engine de Windows mediante su PIN real. Recibe paquetes y extrae vídeos de los paquetes PKGM0014. No es un producto oficial, no incorpora el motor de escenas de Wallpaper Engine y no cambia el fondo del sistema iOS.
+Cliente iPhone independiente para vincularse con Wallpaper Engine de Windows usando su PIN, recibir fondos prerenderizados y prepararlos como foto o Live Photo. No es un producto oficial ni incorpora el motor de escenas de Wallpaper Engine.
 
-## Estado y pruebas
+## Qué corrige esta versión
 
-- La app oficial Android funciona en BlueStacks Android 11: emparejamiento con el PIN real y recepción de un fondo comprobados.
-- Un cliente de prueba independiente obtuvo `AuthOK` de Wallpaper Engine 2.8.42 y recibió un paquete de 30.378.356 bytes. La opción Alto rendimiento incluyó un MP4 de 30.142.303 bytes en un paquete PKGM0014.
-- La app 0.3 implementa ese intercambio en Swift con Network, Security y CommonCrypto. Las pruebas nativas usan un servidor local sintético y verifican cifrado, fragmentación TCP, dos transferencias seguidas y extracción exacta del vídeo.
-- La conexión y reproducción en el iPhone físico todavía requieren validación. La prueba del cliente de Windows no equivale a una prueba del IPA en iOS.
-- El puente de vídeos 0.2 permanece como alternativa y sus ocho pruebas siguen pasando.
+- Las escenas enviadas con Equilibrada o Calidad alta aparecen en Fondos con su título y una explicación. Los paquetes conservados por la versión 0.3 se recuperan y se muestran; ya no quedan ocultos en la pantalla de conexión.
+- El emparejamiento se guarda en el llavero de iOS (identidad, clave pública confiada y PIN original). Al abrir la app vuelve a conectar al PC guardado. No crea una identidad nueva en cada apertura.
+- Un vídeo se puede preparar como foto fija o como Live Photo vertical de hasta tres segundos. El usuario selecciona el inicio del fragmento. La Live Photo se recorta al centro, sin audio.
 
-Compilación 0.3 verificada: https://github.com/DevEZPhoenix/aurora-bridge-ios/actions/runs/48464913125 (commit `4ad5866`). Pasaron las pruebas del puente y del protocolo nativo, y las compilaciones para iPhone y simulador. IPA arm64, versión 0.3.0, mínimo iOS 17. Sideloadly confirmó la instalación en el iPhone conectado con iOS 27.2.1 y un perfil de siete días. La conexión y reproducción en ese iPhone quedan pendientes de la prueba manual.
+## Actualizar y vincular
 
-## Conexión directa con Wallpaper Engine
+Instala el IPA sobre Aurora Bridge sin desinstalar la app para conservar los archivos. El IPA publicado no lleva firma: Sideloadly lo firma para el iPhone con tu cuenta. Con perfil gratuito debe renovarse antes de siete días. No compartas tus credenciales de Apple ni las incluyas en este repositorio.
 
-1. Conecta PC e iPhone a la misma red Wi-Fi privada.
-2. En Wallpaper Engine: **Dispositivo → Conectar otro dispositivo**.
-3. En Aurora: **Añadir → Vincular con el PC**. Escribe la IPv4 privada del PC (solo la IP, sin puerto) y el PIN que muestra Wallpaper Engine.
-4. Tras conectar, en Windows haz clic derecho en un fondo → **Enviar a dispositivo móvil → Aurora iPhone**.
-5. Para escenas selecciona **Alto rendimiento**, que prerenderiza el fondo en Windows. Al recibir un vídeo compatible aparecerá en **Fondos**. La conversión puede tardar varios minutos.
-6. Mantén Aurora en primer plano durante el envío. Al pasarla a segundo plano la sesión se cierra; para volver a conectar genera un PIN nuevo.
+Si vienes de 0.3, vincula una última vez: esa versión no guardaba los datos necesarios para reconectar. En Windows abre Dispositivo → Conectar otro dispositivo. En Aurora escribe la IPv4 privada del PC y el PIN mostrado. Mantén los dos equipos en la misma Wi-Fi.
 
-La detección automática del PC por el protocolo oficial todavía no está implementada: utiliza su IPv4. El cliente solicita autorización por PIN en cada sesión y no guarda credenciales de emparejamiento. Wallpaper Engine puede conservar entradas antiguas de Aurora en su lista de dispositivos; puedes retirarlas desde esa lista.
+Después, Aurora reconecta al abrirse o volver al primer plano. También puedes pulsar Reconectar con el equipo guardado. Desconectar conserva el equipo pero detiene la reconexión automática hasta que reconectes manualmente; Olvidar este PC elimina el emparejamiento local. Si cambias de IP, reinstalas Wallpaper Engine o eliminas el dispositivo en Windows, puede ser necesario volver a vincular. Las entradas antiguas que dejó 0.3 pueden retirarse manualmente de Wallpaper Engine.
 
-Los paquetes de escenas dinámicas, los formatos distintos de PKGM0014 y los vídeos cuyo códec iOS no admita se conservan para compartir desde la pantalla de conexión. No se ejecutan scripts ni se renderizan escenas. El contenido interactivo (relojes, respuesta al audio, propiedades en tiempo real) se pierde al prerenderizar. Límite de 1 GB por paquete; la extracción necesita espacio adicional para el vídeo.
+## Enviar un fondo que se pueda reproducir
 
-La conexión directa utiliza TCP 7889 y el cifrado del protocolo móvil observado (RSA-OAEP y AES-CBC). Es interoperabilidad experimental para la red privada del usuario, sin servicio remoto, búsqueda de PIN ni conexión con cuentas de Steam. El código fuente de terceros y los fondos utilizados en la prueba no se distribuyen con el proyecto.
+1. En Windows: clic derecho en el fondo → Enviar a dispositivo móvil → Aurora iPhone.
+2. Para una escena, elige **Alto rendimiento**, no Equilibrada ni Calidad alta. Wallpaper Engine la convierte en vídeo; puede tardar varios minutos.
+3. Mantén Aurora abierta durante el envío. El vídeo aparece en Fondos cuando finaliza la recepción e importación.
 
-## Generar el IPA desde Windows
+Equilibrada y Calidad alta envían escenas interactivas. Aurora conserva esos paquetes y los muestra como pendientes de vídeo, pero no puede ejecutar su motor ni convertirlos por sí sola. Reenvía el fondo con Alto rendimiento. La app admite extracción de vídeo de paquetes PKGM0014, hasta 1 GB. Otros formatos o códecs no compatibles permanecen disponibles para compartir o eliminar. La conversión en vídeo pierde relojes, respuesta al audio y otros elementos interactivos.
 
-1. Sube el contenido de esta carpeta, incluida `.github`, a un repositorio tuyo de GitHub. No subas tu colección de fondos ni credenciales.
-2. En **Actions → Build iPhone IPA → Run workflow**, ejecuta la compilación. Utiliza un ejecutor macOS de GitHub; comprueba la disponibilidad y cuota de Actions de tu cuenta.
-3. Cuando termine correctamente, descarga el artefacto `AuroraBridge-unsigned-ipa` y extrae `AuroraBridge-unsigned.ipa`.
-4. Ese IPA aún necesita firma. Instala AltStore Classic usando AltServer para Windows según su guía oficial: https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows
-5. En AltStore Classic, importa el IPA desde **My Apps → +**. La firma se realiza con tu cuenta de Apple. Introduce las credenciales únicamente en el programa de instalación; no las añadas al proyecto ni a GitHub.
-6. Habilita el modo de desarrollador y confía en el perfil cuando iOS lo solicite. Con cuenta gratuita, renueva la firma antes de siete días desde su emisión. La caducidad no se programa en el código de Aurora Bridge.
+## Usarlo como fondo del iPhone
 
-Las versiones de AltServer y iOS pueden cambiar. Su instalación y firma en iOS 27.2.1 aún no se han probado aquí.
+Abre un vídeo en Fondos → **Preparar fondo para el iPhone**. Elige un fragmento y pulsa Guardar Live Photo o Guardar foto fija. iOS pedirá permiso para añadir a Fotos.
 
-## Alternativa: puente de vídeos de Aurora
+Luego ve a **Ajustes → Fondo de pantalla → Añadir nuevo fondo → Live Photo** (o Fotos) y elige el archivo recién guardado. Este paso lo realiza el usuario: Aurora no cambia el fondo del sistema automáticamente. iOS decide qué Live Photos admiten movimiento en la pantalla bloqueada; una conversión válida no garantiza esa elegibilidad. Si el sistema rechaza el movimiento, utiliza la foto fija. No hay reproducción animada continua en la pantalla de inicio.
 
-Necesitas Python 3.11 o posterior. Para habilitar la detección automática, instala la dependencia opcional. En PowerShell, desde esta carpeta:
+Guía oficial: https://support.apple.com/es-mx/120734
 
-También puedes hacer doble clic en `bridge/Instalar-deteccion.cmd` una vez y después en `bridge/Iniciar.cmd`. Este último abre el selector de carpeta y muestra el PIN. Mantén la ventana abierta mientras transfieres vídeos.
+## Validación
 
-```powershell
-py -3 -m pip install -r bridge/requirements.txt
-powershell -NoProfile -ExecutionPolicy Bypass -File bridge/Start-Bridge.ps1
-```
+- El usuario confirmó el emparejamiento real de la versión 0.3 en su iPhone con iOS 27.2.1. El problema de fondos invisibles correspondía a escenas enviadas con Equilibrada o Calidad alta.
+- Un cliente independiente se emparejó y reconectó correctamente contra Wallpaper Engine 2.8.42 usando la misma identidad, la clave confiada y el PIN original. No se buscan ni adivinan PIN.
+- Las pruebas nativas verifican RSA/AES, fragmentación TCP, reconexión con cambio de clave de saludo, transferencias consecutivas, extracción exacta del vídeo y rechazo de paquetes incompletos.
+- La prueba de exportación genera un vídeo sintético, convierte un segmento desde un punto distinto de cero y verifica reproducción, duración de tres segundos, identificadores JPEG/MOV coincidentes, metadatos temporales de la foto y exportación de foto fija.
+- La aceptación de la Live Photo como fondo animado y la reconexión de la versión 0.4 requieren comprobación final en el iPhone. Las pruebas de macOS no sustituyen esas comprobaciones.
 
-El iniciador permite elegir una carpeta y la conexión de red del PC. La opción Bypass solo se aplica a este proceso, no cambia la política permanente de Windows. También puedes iniciar el puente manualmente, sin el selector:
+## Compilar desde Windows
 
-```powershell
-ipconfig
-py -3.13 bridge/bridge.py --folder "C:\ruta\a\tus\videos" --host 192.168.1.20
-```
+El flujo `.github/workflows/build-ipa.yml` usa un ejecutor macOS de GitHub, ejecuta las pruebas, genera el proyecto con XcodeGen y compila para iPhone y simulador. Desde GitHub Actions ejecuta Build iPhone IPA y descarga AuroraBridge-unsigned-ipa. El mínimo de iOS es 17.
 
-Sustituye la carpeta y la IPv4 por las tuyas. Usa `py -3` si tienes otra versión compatible. Elige una carpeta que contenga únicamente los vídeos que deseas compartir. También puedes elegir una carpeta de contenido de Wallpaper Engine: solo aparecerán los archivos MP4, MOV o M4V encontrados; los fondos de escenas no se convierten automáticamente.
+## Puente de vídeos alternativo
 
-El puente muestra una dirección y un PIN aleatorio de cuatro dígitos, válido por diez minutos. Conecta ambos dispositivos a la misma Wi-Fi privada y permite Python en el firewall para esa red si Windows lo solicita. En el iPhone: **Añadir → Vincular con el PC → Usar el puente de vídeos de Aurora → selecciona el equipo → escribe el PIN → Vincular equipo**. Si no aparece, usa **Añadir PC por dirección IP** e introduce la dirección completa que muestra el puente. El PIN corresponde a Aurora Bridge, no al menú móvil de Wallpaper Engine.
+La opción Usar el puente de vídeos de Aurora mantiene la transferencia HTTP de vídeos de una carpeta local. Ejecuta `bridge/Iniciar.cmd` en Windows con Python 3.11 o posterior. La detección Bonjour opcional se instala con `bridge/Instalar-deteccion.cmd`. Este puente usa su propio PIN, distinto del de Wallpaper Engine; no hace falta para la conexión directa.
 
-Descarga un vídeo y ábrelo en **Fondos**. Mantén pulsada una miniatura para compartir, eliminar o añadir a Playlist. En **Playlist**, marca los vídeos en el orden deseado y pulsa Reproducir. La secuencia se repite dentro de la app. También puedes importar archivos sin conectar el PC.
+Sus pruebas se ejecutan con `py -3.13 -m unittest discover -s bridge -v`. Comparte únicamente una carpeta que quieras transferir y usa una red privada. El puente transmite por HTTP sin cifrado; la conexión directa a Wallpaper Engine usa TCP 7889 y el cifrado del protocolo móvil.
 
-Se recomienda H.264 o HEVC; la extensión por sí sola no garantiza que el códec sea compatible. Máximo 1 GB por vídeo. El reproductor comienza silenciado y reproduce en bucle mientras la app está abierta.
-
-## Red y datos
-
-El puente sirve solo los formatos de vídeo indicados y no implementa subidas. El PIN se intercambia por un token aleatorio; cinco PIN incorrectos en un minuto bloquean temporalmente nuevos intentos. Usa HTTP sin cifrado para transferencias locales: úsalo solo en una red privada de confianza, sin abrir puertos del router. La app limita la dirección introducida a una IPv4 privada. El permiso ATS permite HTTP; no hay servicios externos configurados en la app. El token se mantiene en memoria y no se guarda en las preferencias. Los vídeos descargados permanecen en el almacenamiento de la app hasta borrarlos o desinstalarla. Detén el puente con Ctrl+C cuando termines. Si caducó el PIN o quieres revocar la sesión actual, reinicia el puente.
-
-## Pruebas
-
-```powershell
-py -3.13 -m unittest discover -s bridge -v
-```
-
-Ocho pruebas comprueban autenticación, catálogo, transferencia exacta, actualización de archivos, rechazo de rutas ajenas al protocolo, emparejamiento, caducidad y limitación de intentos. Los datos de prueba no son un vídeo real. Las pruebas no validan el reproductor iOS ni sustituyen la prueba en el iPhone. El flujo de GitHub también compila para simulador y captura la interfaz; las capturas del simulador no demuestran una conexión real con el PC.
-
-## Siguiente hito
-
-Compilar, instalar, transferir un vídeo H.264 real y verificar reproducción, permisos de red y renovación de firma en el iPhone del usuario. La conversión a Live Photo y el motor de escenas interactivas requieren trabajo adicional.
+El repositorio no incluye binarios de Wallpaper Engine, fondos de Workshop, PIN personales ni cuentas de Apple. Los archivos y las Live Photos creados permanecen en el iPhone. Los datos de emparejamiento se guardan localmente en el llavero y no se envían a servicios externos.

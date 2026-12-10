@@ -60,7 +60,7 @@ def serve_connection(listener, errors, previous):
                 p = padding.PKCS7(128).unpadder(); return p.update(data) + p.finalize()
             def message(obj): send(crypt(json.dumps(obj).encode(), True))
             auth = json.loads(crypt(frame(), False))
-            assert auth['pin'] == ('' if previous else '5678') and auth['version'] == 4 and auth['mpkgVersion'] == 'PKGM0020'
+            assert auth['pin'] == '5678' and auth['version'] == 4 and auth['mpkgVersion'] == 'PKGM0020'
             previous.update(key=trusted, identity=identity)
             message({'status': 'AuthOK'})
             message({'command': 'heartbeat'})
