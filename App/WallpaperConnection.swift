@@ -122,7 +122,7 @@ struct ReceivedPackage: Identifiable {
             status = "\(name ?? title) listo en Fondos. Ábrelo y pulsa Preparar fondo."
         } catch {
             persist(PackageRecord(title: title, message: error.localizedDescription), for: url)
-            status = "Fondo recibido como escena. En Fondos encontrarás los pasos para usarlo."
+            status = "Fondo recibido. En Fondos encontrarás su estado y los pasos para usarlo."
         }
     }
 
