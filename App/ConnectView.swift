@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct ConnectView: View {
+struct BridgeConnectView: View {
     @ObservedObject var library: Library
     @StateObject private var discovery = Discovery()
     @Environment(\.dismiss) private var dismiss

@@ -29,6 +29,8 @@ struct Playback: Identifiable {
 
 struct ContentView: View {
     @StateObject private var library = Library()
+    @StateObject private var wallpaper = WallpaperConnection()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var tab = 2
     @State private var importing = false
     @State private var connecting = false
@@ -44,8 +46,8 @@ struct ContentView: View {
             }.padding(.horizontal, 20).frame(height: 66).background(Theme.bar)
             Button { connecting = true } label: {
                 HStack(spacing: 8) {
-                    Circle().fill(library.connectedName == nil ? Color.gray : Color.green).frame(width: 7, height: 7)
-                    Text(library.connectedName.map { "Conectado a \($0)" } ?? "Sin conexión")
+                    Circle().fill(wallpaper.connected || library.connectedName != nil ? Color.green : Color.gray).frame(width: 7, height: 7)
+                    Text(wallpaper.connected ? "Conectado a Wallpaper Engine" : (library.connectedName.map { "Conectado a \($0)" } ?? "Sin conexión"))
                         .font(.system(size: 14))
                 }.foregroundStyle(Color(white: 0.85)).frame(maxWidth: .infinity).frame(height: 38)
                     .background(Color(white: 0.20))
@@ -64,7 +66,8 @@ struct ContentView: View {
             }.padding(.top, 12).padding(.bottom, 8).background(Theme.bar)
         }.background(Theme.background).preferredColorScheme(.dark).tint(Theme.blue)
             .safeAreaInset(edge: .bottom, spacing: 0) { Theme.bar.frame(height: 0) }
-            .fullScreenCover(isPresented: $connecting) { ConnectView(library: library) }
+            .fullScreenCover(isPresented: $connecting) { ConnectView(library: library, wallpaper: wallpaper) }
+            .onChange(of: scenePhase) { _, phase in if phase == .background { wallpaper.disconnect() } }
             .sheet(isPresented: $information) { informationView }
             .sheet(item: $playback) { PlayerView(videos: $0.videos) }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.movie]) { result in
@@ -98,7 +101,7 @@ struct ContentView: View {
                 VStack(spacing: 0) {
                     Spacer(minLength: 24)
                     Button("Vincular con el PC") { connecting = true }.buttonStyle(BlueButton())
-                    Text("Conecta con Aurora Bridge en Windows y transfiere tus vídeos al iPhone por Wi-Fi.")
+                    Text("Vincula Wallpaper Engine de Windows con su PIN y recibe vídeos por Wi-Fi.")
                         .font(.system(size: 16)).foregroundStyle(Theme.secondary)
                         .multilineTextAlignment(.center).padding(.top, 12)
                     Button("Importar archivo") { importing = true }.buttonStyle(BlueButton()).padding(.top, 30)
@@ -193,9 +196,9 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     Label("Tus vídeos, desde el PC", systemImage: "desktopcomputer").font(.title2.bold())
                     Text("El puente puede compartir vídeos MP4, MOV y M4V de una carpeta que tú elijas, incluidos vídeos compatibles de tu biblioteca local.")
-                    Text("Los fondos de escenas y los paquetes de Workshop no se convierten ni se reproducen en esta versión. No se conecta directamente con Steam ni con el emparejamiento de Wallpaper Engine.")
+                    Text("La conexión directa experimental usa el PIN de Wallpaper Engine. Envía escenas con Alto rendimiento para recibir un vídeo prerenderizado. Las escenas interactivas y los fondos web no se reproducen en esta versión.")
                     Text("iOS permite la reproducción dentro de esta app. Esta versión no aplica fondos animados al sistema ni exporta Live Photos.")
-                    Text("Aurora Bridge 0.2 · Proyecto independiente").font(.footnote).foregroundStyle(Theme.secondary)
+                    Text("Aurora Bridge 0.3 · Proyecto independiente").font(.footnote).foregroundStyle(Theme.secondary)
                 }.padding(24)
             }.background(Theme.background).navigationTitle("Información").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Cerrar") { information = false } }

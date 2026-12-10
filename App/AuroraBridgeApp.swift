@@ -41,6 +41,15 @@ final class Library: ObservableObject {
 
     init() { refresh() }
 
+    func acceptTransferredVideo(_ url: URL, title: String) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let destination = directory.appendingPathComponent(UUID().uuidString + ".mp4")
+        try FileManager.default.copyItem(at: url, to: destination)
+        names[destination.lastPathComponent] = title
+        UserDefaults.standard.set(names, forKey: "videoNames")
+        refresh()
+    }
+
     func refresh() {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

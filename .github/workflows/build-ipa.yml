@@ -11,6 +11,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test Windows bridge
         run: python3 -m unittest discover -s bridge -v
+      - name: Test native Wallpaper Engine protocol
+        run: |
+          python3 -m venv .protocol-venv
+          .protocol-venv/bin/pip install cryptography==46.0.3
+          swiftc -swift-version 5 -parse-as-library App/WallpaperProtocol.swift App/WallpaperPackage.swift tests/ProtocolCheck.swift -o protocol-check
+          .protocol-venv/bin/python tests/protocol_fixture.py ./protocol-check
       - name: Install project generator
         run: brew install xcodegen
       - name: Generate Xcode project
