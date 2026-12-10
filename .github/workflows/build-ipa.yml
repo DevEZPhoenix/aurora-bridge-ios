@@ -1,0 +1,34 @@
+name: Build iPhone IPA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test Windows bridge
+        run: python3 -m unittest discover -s bridge -v
+      - name: Install project generator
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build for real iPhone
+        run: >-
+          xcodebuild -project AuroraBridge.xcodeproj -scheme AuroraBridge
+          -configuration Release -sdk iphoneos -destination 'generic/platform=iOS'
+          -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package unsigned IPA for local signing
+        run: |
+          mkdir -p package/Payload
+          cp -R build/Build/Products/Release-iphoneos/AuroraBridge.app package/Payload/
+          test -f package/Payload/AuroraBridge.app/AuroraBridge
+          cd package
+          zip -qry ../AuroraBridge-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AuroraBridge-unsigned-ipa
+          path: AuroraBridge-unsigned.ipa
+          if-no-files-found: error
