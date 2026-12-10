@@ -6,7 +6,7 @@ Cliente iPhone independiente y puente Windows para transferir y previsualizar v�
 
 La versión 0.2 incorpora interfaz oscura con botones azules, pestañas Fondos / Playlist / Añadir, miniaturas, nombres de vídeos, detección Bonjour del puente y emparejamiento mediante PIN de cuatro dígitos. Las playlists se guardan y reproducen en orden dentro de la app. La instalación y reproducción en un iPhone 14 con iOS 27.2.1 requieren prueba en el dispositivo. El IPA necesita firma local antes de instalarse.
 
-Compilación 0.2 para iPhone y simulador: https://github.com/DevEZPhoenix/aurora-bridge-ios/actions/runs/48459973229 . IPA verificado como ZIP válido, ejecutable arm64 y versión interna 0.2.0. Ocho pruebas del puente pasaron en Windows y macOS. La detección Bonjour entre el PC y el iPhone y la reproducción real requieren validación en tus dispositivos.
+Compilación 0.2 para iPhone y simulador: https://github.com/DevEZPhoenix/aurora-bridge-ios/actions/runs/48460397737 . IPA verificado como ZIP válido, ejecutable arm64 y versión interna 0.2.0. Ocho pruebas del puente pasaron en Windows y macOS. La detección Bonjour entre el PC y el iPhone y la reproducción real requieren validación en tus dispositivos.
 
 ## Generar el IPA desde Windows
 
