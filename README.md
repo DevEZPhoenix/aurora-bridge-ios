@@ -1,12 +1,23 @@
-# Aurora Bridge 0.4
+# Aurora Bridge 0.5
 
-Cliente iPhone independiente para vincularse con Wallpaper Engine de Windows usando su PIN, recibir fondos prerenderizados y prepararlos como foto o Live Photo. No es un producto oficial ni incorpora el motor de escenas de Wallpaper Engine.
+Cliente iPhone independiente para vincularse con Wallpaper Engine de Windows usando su PIN, recibir fondos prerenderizados y aplicarlos como fondo animado (Live Photo) o foto fija. No es un producto oficial ni incorpora el motor de escenas de Wallpaper Engine.
 
-## Qué corrige esta versión
+## Qué corrige la versión 0.5
 
-- Las escenas enviadas con Equilibrada o Calidad alta aparecen en Fondos con su título y una explicación. Los paquetes conservados por la versión 0.3 se recuperan y se muestran; ya no quedan ocultos en la pantalla de conexión.
-- El emparejamiento se guarda en el llavero de iOS (identidad, clave pública confiada y PIN original). Al abrir la app vuelve a conectar al PC guardado. No crea una identidad nueva en cada apertura.
-- Un vídeo se puede preparar como foto fija o como Live Photo vertical de hasta tres segundos. El usuario selecciona el inicio del fragmento. La Live Photo se recorta al centro, sin audio.
+- Soporte de paquetes PKGM0014 y PKGM0020 (la versión 0.4 rechazaba PKGM0020).
+- Reconexión automática con backoff exponencial si la conexión TCP se corta inesperadamente (hasta 5 intentos).
+- Los archivos parciales de transferencias interrumpidas se limpian al abrir la app.
+- Si llegan varios fondos seguidos, se encolan en vez de descartarse.
+- La Live Photo se genera a resolución nativa del iPhone 14 (1170×2532) con códec HEVC y 10 Mbps, con timestamps normalizados a cero para máxima compatibilidad con el selector de fondos de iOS.
+- Botón «Abrir Ajustes de fondo» después de guardar la Live Photo, para ir directo al selector de wallpaper de iOS.
+- Se puede exportar como fondo desde cualquier vídeo de la playlist, no solo cuando hay un vídeo individual.
+
+## Versiones anteriores
+
+### 0.4
+- Las escenas enviadas con Equilibrada o Calidad alta aparecen en Fondos con su título y una explicación. Los paquetes conservados por la versión 0.3 se recuperan y se muestran.
+- El emparejamiento se guarda en el llavero de iOS. Al abrir la app vuelve a conectar al PC guardado.
+- Un vídeo se puede preparar como foto fija o como Live Photo vertical de hasta tres segundos.
 
 ## Actualizar y vincular
 
@@ -22,13 +33,15 @@ Después, Aurora reconecta al abrirse o volver al primer plano. También puedes 
 2. Para una escena, elige **Alto rendimiento**, no Equilibrada ni Calidad alta. Wallpaper Engine la convierte en vídeo; puede tardar varios minutos.
 3. Mantén Aurora abierta durante el envío. El vídeo aparece en Fondos cuando finaliza la recepción e importación.
 
-Equilibrada y Calidad alta envían escenas interactivas. Aurora conserva esos paquetes y los muestra como pendientes de vídeo, pero no puede ejecutar su motor ni convertirlos por sí sola. Reenvía el fondo con Alto rendimiento. La app admite extracción de vídeo de paquetes PKGM0014, hasta 1 GB. Otros formatos o códecs no compatibles permanecen disponibles para compartir o eliminar. La conversión en vídeo pierde relojes, respuesta al audio y otros elementos interactivos.
+Equilibrada y Calidad alta envían escenas interactivas. Aurora conserva esos paquetes y los muestra como pendientes de vídeo, pero no puede ejecutar su motor ni convertirlos por sí sola. Reenvía el fondo con Alto rendimiento. La app admite extracción de vídeo de paquetes PKGM0014 y PKGM0020, hasta 1 GB. Otros formatos o códecs no compatibles permanecen disponibles para compartir o eliminar. La conversión en vídeo pierde relojes, respuesta al audio y otros elementos interactivos.
 
 ## Usarlo como fondo del iPhone
 
-Abre un vídeo en Fondos → **Preparar fondo para el iPhone**. Elige un fragmento y pulsa Guardar Live Photo o Guardar foto fija. iOS pedirá permiso para añadir a Fotos.
+Abre un vídeo en Fondos → **Preparar fondo para el iPhone** (también accesible desde la vista de playlist). Elige un fragmento y pulsa Guardar Live Photo o Guardar foto fija. iOS pedirá permiso para añadir a Fotos.
 
-Luego ve a **Ajustes → Fondo de pantalla → Añadir nuevo fondo → Live Photo** (o Fotos) y elige el archivo recién guardado. Este paso lo realiza el usuario: Aurora no cambia el fondo del sistema automáticamente. iOS decide qué Live Photos admiten movimiento en la pantalla bloqueada; una conversión válida no garantiza esa elegibilidad. Si el sistema rechaza el movimiento, utiliza la foto fija. No hay reproducción animada continua en la pantalla de inicio.
+Después pulsa **Abrir Ajustes de fondo** o ve manualmente a **Ajustes → Fondo de pantalla → Añadir nuevo fondo → Live Photo** y elige la recién creada. La Live Photo se anima al despertar la pantalla de bloqueo o al mantener presionado. iOS decide qué Live Photos admiten movimiento; una conversión válida no garantiza esa elegibilidad. Si el sistema rechaza el movimiento, utiliza la foto fija.
+
+**Sobre la animación**: iOS no permite fondos de pantalla continuamente animados como Android. La Live Photo reproduce un fragmento de hasta 3 segundos al despertar la pantalla de bloqueo. No hay bucle permanente ni en la pantalla de inicio. Esta es una restricción de iOS, no de Aurora Bridge.
 
 Guía oficial: https://support.apple.com/es-mx/120734
 

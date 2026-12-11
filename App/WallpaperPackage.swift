@@ -28,7 +28,7 @@ enum WallpaperPackage {
             return value
         }
         let version = try string(max: 16)
-        guard version == "PKGM0014" else {
+        guard version == "PKGM0014" || version == "PKGM0020" else {
             throw WallpaperError.invalid("Este formato de escena no se reproduce todavía. Reenvíalo usando Alto rendimiento en Windows.")
         }
         let count = try number()

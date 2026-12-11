@@ -6,6 +6,7 @@ final class PlaybackController: ObservableObject {
     let player = AVPlayer()
     @Published var title = "Vista previa"
     @Published var error: String?
+    @Published var currentIndex = 0
     private var videos: [LocalVideo] = []
     private var index = 0
     private var observer: NSObjectProtocol?
@@ -31,6 +32,7 @@ final class PlaybackController: ObservableObject {
         generation = ticket
         error = nil
         let video = videos[index]
+        currentIndex = index
         title = video.name
         do {
             let asset = AVURLAsset(url: video.url)
@@ -63,23 +65,19 @@ struct PlayerView: View {
             VStack(spacing: 0) {
                 if let error = playback.error { Text(error).padding() }
                 else { VideoPlayer(player: playback.player) }
-                if videos.count == 1 {
-                    Button("Preparar fondo para el iPhone") { playback.player.pause(); exporting = true }
-                        .buttonStyle(BlueButton(compact: true)).padding(16)
-                }
+                Button("Preparar fondo para el iPhone") { playback.player.pause(); exporting = true }
+                    .buttonStyle(BlueButton(compact: true)).padding(.horizontal, 16).padding(.top, 10)
                 if videos.count > 1 {
                     Button { Task { await playback.next() } } label: { Label("Siguiente vídeo", systemImage: "forward.end.fill") }
-                        .padding(20)
+                        .padding(.horizontal, 20).padding(.bottom, 10)
                 }
             }.background(.black).navigationTitle(playback.title).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Button("Cerrar") { dismiss() } }
-                    if videos.count == 1, let first = videos.first {
-                        ToolbarItem(placement: .topBarTrailing) { ShareLink(item: first.url) { Image(systemName: "square.and.arrow.up") } }
-                    }
+                    ToolbarItem(placement: .topBarTrailing) { ShareLink(item: videos[min(playback.currentIndex, videos.count - 1)].url) { Image(systemName: "square.and.arrow.up") } }
                 }
         }.preferredColorScheme(.dark).tint(Theme.blue)
-            .sheet(isPresented: $exporting) { if let first = videos.first { WallpaperExportView(video: first) } }
+            .sheet(isPresented: $exporting) { WallpaperExportView(video: videos[min(playback.currentIndex, videos.count - 1)]) }
             .task { await playback.start(videos) }.onDisappear { playback.stop() }
     }
 }

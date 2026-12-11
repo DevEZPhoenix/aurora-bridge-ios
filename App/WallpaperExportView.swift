@@ -25,14 +25,14 @@ import AVFoundation
                     request.addResource(with: .photo, fileURL: pair.photo, options: nil)
                     request.addResource(with: .pairedVideo, fileURL: pair.movie, options: nil)
                 }
-                message = "Live Photo guardada. Ve a Ajustes → Fondo de pantalla → Añadir nuevo fondo → Live Photo. Elige la recién creada. Si iOS no permite movimiento, usa la opción Foto fija."
+                message = "Live Photo guardada. Pulsa «Abrir Ajustes de fondo» o ve a Ajustes → Fondo de pantalla → Añadir nuevo fondo → Live Photo."
             } else {
                 let photo = folder.appendingPathComponent("wallpaper.jpg")
                 try await LivePhotoBuilder.still(video: video, seconds: start, to: photo)
                 try await PHPhotoLibrary.shared().performChanges {
                     PHAssetCreationRequest.forAsset().addResource(with: .photo, fileURL: photo, options: nil)
                 }
-                message = "Foto guardada. Ve a Ajustes → Fondo de pantalla → Añadir nuevo fondo → Fotos y elige la recién creada."
+                message = "Foto guardada. Pulsa «Abrir Ajustes de fondo» o ve a Ajustes → Fondo de pantalla → Añadir nuevo fondo → Fotos."
             }
             saved = true
         } catch { message = "No se pudo preparar el fondo: " + error.localizedDescription }
@@ -65,6 +65,15 @@ struct WallpaperExportView: View {
                     if let message = exporter.message {
                         Label(message, systemImage: exporter.saved ? "checkmark.circle.fill" : "exclamationmark.triangle")
                             .foregroundStyle(exporter.saved ? Color.green : Color.orange)
+                    }
+                    if exporter.saved {
+                        Button("Abrir Ajustes de fondo") {
+                            if let url = URL(string: "App-Prefs:root=Wallpaper") {
+                                UIApplication.shared.open(url)
+                            }
+                        }.buttonStyle(BlueButton(compact: true))
+                        Text("En Ajustes elige Añadir nuevo fondo → Live Photo para que se anime al despertar la pantalla de bloqueo. iOS no permite reproducir vídeos continuamente como Android; la animación se activa al tocar o despertar la pantalla.")
+                            .font(.footnote).foregroundStyle(Theme.secondary)
                     }
                     Link("Ver los pasos de Apple", destination: URL(string: "https://support.apple.com/es-mx/120734")!)
                 }.padding(24)

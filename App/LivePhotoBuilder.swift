@@ -42,7 +42,7 @@ enum LivePhotoBuilder {
         let preferred = try await track.load(.preferredTransform)
         let bounds = CGRect(origin: .zero, size: size).applying(preferred)
         guard bounds.width > 0, bounds.height > 0 else { throw WallpaperError.invalid("El tamaño del vídeo no es válido.") }
-        let target = CGSize(width: 1080, height: 2340)
+        let target = CGSize(width: 1170, height: 2532)
         let scale = max(target.width / bounds.width, target.height / bounds.height)
         let transform = preferred
             .concatenating(CGAffineTransform(translationX: -bounds.minX, y: -bounds.minY))
@@ -89,10 +89,12 @@ enum LivePhotoBuilder {
         contentID.value = identifier as NSString
         contentID.dataType = kCMMetadataBaseDataType_UTF8 as String
         writer.metadata = [contentID]
+        let codec: AVVideoCodecType = AVAssetExportSession.allExportPresets().contains(AVAssetExportPresetHEVCHighestQuality) ? .hevc : .h264
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
-            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoCodecKey: codec,
             AVVideoWidthKey: Int(composition.renderSize.width), AVVideoHeightKey: Int(composition.renderSize.height),
-            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 6_000_000, AVVideoExpectedSourceFrameRateKey: 30]])
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 10_000_000, AVVideoExpectedSourceFrameRateKey: 30,
+                                              AVVideoProfileLevelKey: codec == .hevc ? "HEVC_Main_AutoLevel" as Any : AVVideoProfileLevelH264HighAutoLevel as Any]])
         input.expectsMediaDataInRealTime = false
         let spec: [String: Any] = [
             kCMMetadataFormatDescriptionMetadataSpecificationKey_Identifier as String: "mdta/com.apple.quicktime.still-image-time",
@@ -106,13 +108,17 @@ enum LivePhotoBuilder {
         guard writer.canAdd(input), writer.canAdd(metadata) else { throw WallpaperError.invalid("No se pudo configurar el vídeo Live Photo.") }
         writer.add(input); writer.add(metadata)
         guard writer.startWriting(), reader.startReading() else { throw writer.error ?? reader.error ?? WallpaperError.invalid("No se pudo iniciar la conversión.") }
-        writer.startSession(atSourceTime: start)
+        // Normalize output to start at time zero for maximum iOS wallpaper picker compatibility.
+        let timeOffset = start
+        let normalizedMidpoint = CMTimeSubtract(midpoint, timeOffset)
+        let normalizedDuration = duration
+        writer.startSession(atSourceTime: .zero)
         let marker = AVMutableMetadataItem()
         marker.keySpace = .quickTimeMetadata
         marker.key = "com.apple.quicktime.still-image-time" as NSString
         marker.value = NSNumber(value: Int8(0))
         marker.dataType = kCMMetadataBaseDataType_SInt8 as String
-        guard adaptor.append(AVTimedMetadataGroup(items: [marker], timeRange: CMTimeRange(start: midpoint, duration: CMTime(value: 1, timescale: 30)))) else {
+        guard adaptor.append(AVTimedMetadataGroup(items: [marker], timeRange: CMTimeRange(start: normalizedMidpoint, duration: CMTime(value: 1, timescale: 30)))) else {
             reader.cancelReading(); writer.cancelWriting()
             throw WallpaperError.invalid("No se pudo asociar el instante de la foto al vídeo.")
         }
@@ -125,14 +131,22 @@ enum LivePhotoBuilder {
                 while input.isReadyForMoreMediaData {
                     let appended: Bool? = autoreleasepool {
                         guard let sample = source.copyNextSampleBuffer() else { return nil }
-                        return input.append(sample)
+                        // Remap sample timestamps to start at zero.
+                        let pts = CMSampleBufferGetPresentationTimeStamp(sample)
+                        let newPTS = CMTimeSubtract(pts, timeOffset)
+                        var timing = CMSampleTimingInfo(duration: CMSampleBufferGetDuration(sample), presentationTimeStamp: newPTS, decodeTimeStamp: .invalid)
+                        var remapped: CMSampleBuffer?
+                        guard CMSampleBufferCreateCopyWithNewTiming(allocator: kCFAllocatorDefault, sampleBuffer: sample, sampleTimingEntryCount: 1, sampleTimingArray: &timing, sampleBufferOut: &remapped) == noErr, let output = remapped else {
+                            return input.append(sample)
+                        }
+                        return input.append(output)
                     }
                     if appended == nil {
                         finished = true; input.markAsFinished()
                         if reader.status == .failed {
                             writer.cancelWriting(); continuation.resume(throwing: reader.error ?? WallpaperError.invalid("Falló la lectura del vídeo."))
                         } else {
-                            writer.endSession(atSourceTime: CMTimeAdd(start, duration))
+                            writer.endSession(atSourceTime: normalizedDuration)
                             writer.finishWriting {
                                 if writer.status == .completed { continuation.resume() }
                                 else { continuation.resume(throwing: writer.error ?? WallpaperError.invalid("No se pudo terminar el vídeo.")) }

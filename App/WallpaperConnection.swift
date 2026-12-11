@@ -26,13 +26,23 @@ struct ReceivedPackage: Identifiable {
     private var generation = UUID()
     private var currentHost = ""
     private var didRecover = false
+    private var importQueue: [(URL, String)] = []
+    private var reconnectAttempts = 0
+    private let maxReconnectAttempts = 5
     private let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("WallpaperPackages", isDirectory: true)
 
     init() {
         let host = UserDefaults.standard.string(forKey: "wallpaperEngineIP") ?? ""
         if PairingStore.read(host) != nil { savedHost = host }
+        cleanupPartials()
         reloadPackages()
+    }
+    private func cleanupPartials() {
+        guard let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return }
+        for file in files where file.pathExtension == "partial" {
+            try? FileManager.default.removeItem(at: file)
+        }
     }
     private func recordURL(_ url: URL) -> URL { url.appendingPathExtension("json") }
     private func record(_ url: URL) -> PackageRecord {
@@ -74,15 +84,26 @@ struct ReceivedPackage: Identifiable {
         UserDefaults.standard.set(true, forKey: "wallpaperAutoReconnect")
         let active = WallpaperSession(host: host); session = active
         working = true; status = saved == nil ? "Vinculando con Wallpaper Engine…" : "Reconectando con tu PC…"
-        task = Task {
+        task = Task { [weak self] in
             do {
-                try await active.run(pin: pin, pairing: saved, folder: folder) { [weak self] event in
+                try await active.run(pin: pin, pairing: saved, folder: self?.folder ?? folder) { [weak self] event in
                     await self?.handle(event, id: id, host: host, library: library)
                 }
             } catch {
-                if generation == id && !Task.isCancelled { status = error.localizedDescription }
+                guard let self, generation == id, !Task.isCancelled else { return }
+                status = error.localizedDescription
+                if saved != nil, reconnectAttempts < maxReconnectAttempts {
+                    reconnectAttempts += 1
+                    let delay = UInt64(min(2.0 * pow(2.0, Double(reconnectAttempts - 1)), 30.0) * 1_000_000_000)
+                    status = "Reconectando en unos segundos… (intento \(reconnectAttempts))"
+                    try? await Task.sleep(nanoseconds: delay)
+                    if generation == id, !Task.isCancelled {
+                        connect(host: host, pin: "", library: library)
+                    }
+                    return
+                }
             }
-            if generation == id { connected = false; working = false; progress = nil; session = nil }
+            if let self, generation == id { connected = false; working = false; progress = nil; session = nil }
         }
     }
 
@@ -93,7 +114,7 @@ struct ReceivedPackage: Identifiable {
             do { try PairingStore.save(pairing, host: host); savedHost = host }
             catch { library.message = error.localizedDescription }
         case .connected:
-            connected = true; working = false
+            connected = true; working = false; reconnectAttempts = 0
             status = "Conectado. Para escenas, envía con Alto rendimiento desde Windows."
         case .progress(let title, let fraction): status = title; progress = fraction
         case .cancelled: progress = nil; status = "Windows canceló la transferencia."
@@ -106,8 +127,19 @@ struct ReceivedPackage: Identifiable {
     }
 
     func importPackage(_ url: URL, title: String, library: Library) async {
-        guard !importing else { return }
-        importing = true; defer { importing = false }
+        if importing {
+            importQueue.append((url, title))
+            return
+        }
+        importing = true
+        defer { importing = false }
+        await doImport(url, title: title, library: library)
+        while !importQueue.isEmpty {
+            let (nextURL, nextTitle) = importQueue.removeFirst()
+            await doImport(nextURL, title: nextTitle, library: library)
+        }
+    }
+    private func doImport(_ url: URL, title: String, library: Library) async {
         status = "Revisando \(title)…"
         let video = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
         defer { try? FileManager.default.removeItem(at: video) }
@@ -119,7 +151,7 @@ struct ReceivedPackage: Identifiable {
             try? FileManager.default.removeItem(at: url)
             try? FileManager.default.removeItem(at: recordURL(url))
             reloadPackages()
-            status = "\(name ?? title) listo en Fondos. Ábrelo y pulsa Preparar fondo."
+            status = "\(name ?? title) listo en Fondos. Ábrelo y pulsa Preparar fondo para usarlo como wallpaper animado."
         } catch {
             persist(PackageRecord(title: title, message: error.localizedDescription), for: url)
             status = "Fondo recibido. En Fondos encontrarás su estado y los pasos para usarlo."

@@ -178,7 +178,7 @@ final class WallpaperSession: @unchecked Sendable {
             try await wire.sendFrame(WallpaperCrypto.rsa(value, key: trustedKey))
         }
         let request: [String: Any] = ["pin": pairing?.pin ?? pin, "name": "Aurora iPhone", "deviceUserName": "Aurora iPhone",
-            "displayWidth": 1170, "displayHeight": 2532, "version": 4, "mpkgVersion": "PKGM0020", "appVersion": "0.4.0"]
+            "displayWidth": 1170, "displayHeight": 2532, "version": 4, "mpkgVersion": "PKGM0020", "appVersion": "0.5.0"]
         try await wire.sendFrame(WallpaperCrypto.aes(JSONSerialization.data(withJSONObject: request), key: key, iv: iv, encrypt: true))
         func message() async throws -> [String: Any] {
             let data = try await wire.frame()
