@@ -176,7 +176,7 @@ struct ContentView: View {
                                     do {
                                         try await library.saveLivePhoto(from: video.url, title: video.name)
                                         library.message = "\(video.name) guardado como Live Photo. Elige la Live Photo recién creada."
-                                        if let url = URL(string: "App-Prefs:root=Wallpaper") { UIApplication.shared.open(url) }
+                                        if let url = URL(string: "App-Prefs:root=Wallpaper") { await UIApplication.shared.open(url) }
                                     } catch { library.message = error.localizedDescription }
                                 }
                             }

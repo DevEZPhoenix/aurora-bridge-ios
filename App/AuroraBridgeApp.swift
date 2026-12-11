@@ -214,7 +214,7 @@ final class Library: ObservableObject {
             do {
                 try await saveLivePhoto(from: dest, title: item.name)
                 message = "\(item.name) guardado como Live Photo. Aplícalo en Ajustes → Fondo de pantalla."
-                if let url = URL(string: "App-Prefs:root=Wallpaper") { UIApplication.shared.open(url) }
+                if let url = URL(string: "App-Prefs:root=Wallpaper") { await UIApplication.shared.open(url) }
             } catch {
                 message = "Vídeo guardado. \(error.localizedDescription)"
             }
@@ -241,7 +241,7 @@ final class Library: ObservableObject {
                 do {
                     try await self.saveLivePhoto(from: savedDest, title: videoTitle)
                     self.message = "\(videoTitle) guardado como Live Photo. Aplícalo en Ajustes → Fondo de pantalla."
-                    if let url = URL(string: "App-Prefs:root=Wallpaper") { UIApplication.shared.open(url) }
+                    if let url = URL(string: "App-Prefs:root=Wallpaper") { await UIApplication.shared.open(url) }
                 } catch {
                     self.message = "Vídeo importado. \(error.localizedDescription)"
                 }
