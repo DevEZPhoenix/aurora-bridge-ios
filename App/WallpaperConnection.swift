@@ -147,11 +147,20 @@ struct ReceivedPackage: Identifiable {
             let name = try await Task.detached { try WallpaperPackage.extractVideo(from: url, to: video) }.value
             let asset = AVURLAsset(url: video)
             guard try await asset.load(.isPlayable) else { throw WallpaperError.invalid("El vídeo recibido usa un códec que iOS no puede reproducir.") }
-            try library.acceptTransferredVideo(video, title: name ?? title)
+            let savedURL = try library.acceptTransferredVideo(video, title: name ?? title)
             try? FileManager.default.removeItem(at: url)
             try? FileManager.default.removeItem(at: recordURL(url))
             reloadPackages()
-            status = "\(name ?? title) listo en Fondos. Ábrelo y pulsa Preparar fondo para usarlo como wallpaper animado."
+            status = "Creando Live Photo de \(name ?? title)…"
+            do {
+                try await library.saveLivePhoto(from: savedURL, title: name ?? title)
+                status = "\(name ?? title) guardado como Live Photo."
+                if let settingsURL = URL(string: "App-Prefs:root=Wallpaper") {
+                    UIApplication.shared.open(settingsURL)
+                }
+            } catch {
+                status = "\(name ?? title) listo en Fondos. \(error.localizedDescription)"
+            }
         } catch {
             persist(PackageRecord(title: title, message: error.localizedDescription), for: url)
             status = "Fondo recibido. En Fondos encontrarás su estado y los pasos para usarlo."

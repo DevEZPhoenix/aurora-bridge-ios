@@ -1,5 +1,6 @@
 import SwiftUI
 import AVKit
+import Photos
 import UniformTypeIdentifiers
 
 @main
@@ -41,13 +42,35 @@ final class Library: ObservableObject {
 
     init() { refresh() }
 
-    func acceptTransferredVideo(_ url: URL, title: String) throws {
+    @discardableResult
+    func acceptTransferredVideo(_ url: URL, title: String) throws -> URL {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let destination = directory.appendingPathComponent(UUID().uuidString + ".mp4")
         try FileManager.default.copyItem(at: url, to: destination)
         names[destination.lastPathComponent] = title
         UserDefaults.standard.set(names, forKey: "videoNames")
         refresh()
+        return destination
+    }
+
+    func saveLivePhoto(from videoURL: URL, title: String) async throws {
+        let permission = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        guard permission == .authorized || permission == .limited else {
+            throw BridgeError(message: "Permite acceso a Fotos en Ajustes → Apps → Aurora Bridge para fondos automáticos.")
+        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pair = try await LivePhotoBuilder.build(video: videoURL, start: 0, directory: folder)
+        try await PHPhotoLibrary.shared().performChanges {
+            let request = PHAssetCreationRequest.forAsset()
+            let photoOpts = PHAssetResourceCreationOptions()
+            photoOpts.uniformTypeIdentifier = UTType.jpeg.identifier
+            let videoOpts = PHAssetResourceCreationOptions()
+            videoOpts.uniformTypeIdentifier = UTType.quickTimeMovie.identifier
+            request.addResource(with: .photo, fileURL: pair.photo, options: photoOpts)
+            request.addResource(with: .pairedVideo, fileURL: pair.movie, options: videoOpts)
+        }
     }
 
     func refresh() {
@@ -188,7 +211,13 @@ final class Library: ObservableObject {
             names[dest.lastPathComponent] = item.name
             UserDefaults.standard.set(names, forKey: "videoNames")
             refresh()
-            message = "Vídeo guardado. Ábrelo en Fondos."
+            do {
+                try await saveLivePhoto(from: dest, title: item.name)
+                message = "\(item.name) guardado como Live Photo. Aplícalo en Ajustes → Fondo de pantalla."
+                if let url = URL(string: "App-Prefs:root=Wallpaper") { UIApplication.shared.open(url) }
+            } catch {
+                message = "Vídeo guardado. \(error.localizedDescription)"
+            }
         } catch { message = error.localizedDescription }
     }
 
@@ -203,9 +232,20 @@ final class Library: ObservableObject {
             }
             let dest = directory.appendingPathComponent(UUID().uuidString + "." + ext)
             try FileManager.default.copyItem(at: url, to: dest)
-            names[dest.lastPathComponent] = url.deletingPathExtension().lastPathComponent
+            let videoTitle = url.deletingPathExtension().lastPathComponent
+            names[dest.lastPathComponent] = videoTitle
             UserDefaults.standard.set(names, forKey: "videoNames")
             refresh()
+            let savedDest = dest
+            Task {
+                do {
+                    try await self.saveLivePhoto(from: savedDest, title: videoTitle)
+                    self.message = "\(videoTitle) guardado como Live Photo. Aplícalo en Ajustes → Fondo de pantalla."
+                    if let url = URL(string: "App-Prefs:root=Wallpaper") { UIApplication.shared.open(url) }
+                } catch {
+                    self.message = "Vídeo importado. \(error.localizedDescription)"
+                }
+            }
         } catch { message = error.localizedDescription }
     }
 

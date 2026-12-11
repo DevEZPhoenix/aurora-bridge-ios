@@ -1,6 +1,7 @@
 import SwiftUI
 import Photos
 import AVFoundation
+import UniformTypeIdentifiers
 
 @MainActor final class WallpaperExporter: ObservableObject {
     @Published var busy = false
@@ -22,8 +23,12 @@ import AVFoundation
                 let pair = try await LivePhotoBuilder.build(video: video, start: start, directory: folder)
                 try await PHPhotoLibrary.shared().performChanges {
                     let request = PHAssetCreationRequest.forAsset()
-                    request.addResource(with: .photo, fileURL: pair.photo, options: nil)
-                    request.addResource(with: .pairedVideo, fileURL: pair.movie, options: nil)
+                    let photoOpts = PHAssetResourceCreationOptions()
+                    photoOpts.uniformTypeIdentifier = UTType.jpeg.identifier
+                    let videoOpts = PHAssetResourceCreationOptions()
+                    videoOpts.uniformTypeIdentifier = UTType.quickTimeMovie.identifier
+                    request.addResource(with: .photo, fileURL: pair.photo, options: photoOpts)
+                    request.addResource(with: .pairedVideo, fileURL: pair.movie, options: videoOpts)
                 }
                 message = "Live Photo guardada. Pulsa «Abrir Ajustes de fondo» o ve a Ajustes → Fondo de pantalla → Añadir nuevo fondo → Live Photo."
             } else {

@@ -1,5 +1,6 @@
 import SwiftUI
 import AVKit
+import Photos
 import UniformTypeIdentifiers
 
 enum Theme {
@@ -79,6 +80,7 @@ struct ContentView: View {
             }
             .onChange(of: wallpaper.receiptCount) { _, _ in tab = 0 }
             .task {
+                await PHPhotoLibrary.requestAuthorization(for: .addOnly)
                 await wallpaper.restoreReceived(library: library)
                 if !wallpaper.packages.isEmpty { tab = 0 }
                 wallpaper.resume(library: library)
@@ -169,6 +171,15 @@ struct ContentView: View {
                                 Text(video.name).font(.subheadline).lineLimit(2).padding(.horizontal, 8).padding(.bottom, 10)
                             }.foregroundStyle(.white).background(Theme.bar).clipShape(RoundedRectangle(cornerRadius: 7))
                         }.buttonStyle(.plain).contextMenu {
+                            Button("Aplicar como fondo", systemImage: "photo.on.rectangle") {
+                                Task {
+                                    do {
+                                        try await library.saveLivePhoto(from: video.url, title: video.name)
+                                        library.message = "\(video.name) guardado como Live Photo. Elige la Live Photo recién creada."
+                                        if let url = URL(string: "App-Prefs:root=Wallpaper") { UIApplication.shared.open(url) }
+                                    } catch { library.message = error.localizedDescription }
+                                }
+                            }
                             Button(library.playlist.contains(video.id) ? "Quitar de Playlist" : "Añadir a Playlist", systemImage: "text.badge.plus") { library.togglePlaylist(video) }
                             ShareLink(item: video.url)
                             Button("Eliminar", systemImage: "trash", role: .destructive) { library.removeVideo(video) }
@@ -230,8 +241,8 @@ struct ContentView: View {
                     Label("Tus vídeos, desde el PC", systemImage: "desktopcomputer").font(.title2.bold())
                     Text("El puente puede compartir vídeos MP4, MOV y M4V de una carpeta que tú elijas, incluidos vídeos compatibles de tu biblioteca local.")
                     Text("La conexión directa experimental usa el PIN de Wallpaper Engine. Envía escenas con Alto rendimiento para recibir un vídeo prerenderizado. Las escenas interactivas y los fondos web no se reproducen en esta versión.")
-                    Text("Abre un vídeo y pulsa Preparar fondo para guardarlo como foto o Live Photo. Después debes elegirlo en Ajustes → Fondo de pantalla. iOS decide si admite el movimiento de cada Live Photo; no se reproduce continuamente como en Android.")
-                    Text("Aurora Bridge 0.4 · Proyecto independiente").font(.footnote).foregroundStyle(Theme.secondary)
+                    Text("Al recibir un fondo, Aurora crea automáticamente una Live Photo y la guarda en Fotos. Después se abre Ajustes → Fondo de pantalla para que la apliques. También puedes mantener pulsado un fondo y elegir «Aplicar como fondo». iOS no permite fondos animados continuos; la Live Photo se anima brevemente al despertar la pantalla de bloqueo.")
+                    Text("Aurora Bridge 0.5 · Proyecto independiente").font(.footnote).foregroundStyle(Theme.secondary)
                 }.padding(24)
             }.background(Theme.background).navigationTitle("Información").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Cerrar") { information = false } }
