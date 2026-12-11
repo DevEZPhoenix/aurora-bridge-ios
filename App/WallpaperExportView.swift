@@ -13,7 +13,7 @@ import UniformTypeIdentifiers
         defer { busy = false }
         let permission = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard permission == .authorized || permission == .limited else {
-            message = "Permite añadir fotos para guardar el fondo. Puedes cambiarlo en Ajustes → Apps → Aurora Bridge → Fotos."; return
+            message = "Permite añadir fotos para guardar el fondo. Puedes cambiarlo en Ajustes → Apps → Wallpaper Engine → Fotos."; return
         }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

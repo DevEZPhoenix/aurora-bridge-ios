@@ -13,7 +13,7 @@ struct BridgeConnectView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Abre Aurora Bridge en Windows y deja el puente ejecutándose.")
+                    Text("Abre Wallpaper Engine en Windows y deja el puente ejecutándose.")
                     Text("Tu PC aparecerá aquí si ambos dispositivos están en la misma red Wi-Fi y la detección automática está disponible.")
                         .foregroundStyle(Theme.secondary)
                     Button("Ayuda para vincular") { support = true }.buttonStyle(BlueButton(compact: true))
@@ -62,7 +62,7 @@ struct BridgeConnectView: View {
             } message: {
                 Text("Ejecuta el puente 0.2 en Windows, permite Python en la red privada y acepta el permiso de red local en el iPhone. Usa el PIN del puente, no el de Wallpaper Engine. Si el equipo no aparece, introduce la dirección que muestra el puente.")
             }
-            .alert("Aurora Bridge", isPresented: Binding(get: { library.message != nil }, set: { if !$0 { library.message = nil } })) {
+            .alert("Wallpaper Engine", isPresented: Binding(get: { library.message != nil }, set: { if !$0 { library.message = nil } })) {
                 Button("Aceptar") { library.message = nil }
             } message: { Text(library.message ?? "") }
     }
@@ -92,7 +92,7 @@ struct PairView: View {
     var body: some View {
         VStack(spacing: 26) {
             ComputerRow(pc: pc)
-            Text("Introduce el PIN que muestra Aurora Bridge en tu PC.")
+            Text("Introduce el PIN que muestra Wallpaper Engine en tu PC.")
                 .font(.system(size: 15)).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
             ZStack {
                 HStack(spacing: 12) {

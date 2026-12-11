@@ -21,7 +21,7 @@ final class Discovery: NSObject, ObservableObject, NetServiceBrowserDelegate, Ne
         services = []
         computers = []
         browser.delegate = self
-        browser.searchForServices(ofType: "_aurorabridge._tcp.", inDomain: "local.")
+        browser.searchForServices(ofType: "_wallpaperengine._tcp.", inDomain: "local.")
     }
 
     func stop() { browser.stop(); services.forEach { $0.stop() } }

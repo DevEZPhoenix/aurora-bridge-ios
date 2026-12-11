@@ -1,6 +1,6 @@
-name: AuroraBridge
+name: WallpaperEngine
 options:
-  bundleIdPrefix: dev.aurorabridge
+  bundleIdPrefix: dev.wallpaperengine
   deploymentTarget:
     iOS: "17.0"
 settings:
@@ -9,19 +9,21 @@ settings:
     TARGETED_DEVICE_FAMILY: "1"
     CODE_SIGNING_ALLOWED: NO
 targets:
-  AuroraBridge:
+  WallpaperEngine:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - App
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.aurorabridge.preview
+        PRODUCT_BUNDLE_IDENTIFIER: dev.wallpaperengine.app
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CURRENT_PROJECT_VERSION: 5
         MARKETING_VERSION: 0.5.0
 schemes:
-  AuroraBridge:
+  WallpaperEngine:
     build:
       targets:
-        AuroraBridge: all
+        WallpaperEngine: all

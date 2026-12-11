@@ -4,7 +4,7 @@ import Security
 enum PairingStore {
     private static func query(_ host: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: "dev.aurorabridge.wallpaper-pairing",
+         kSecAttrService as String: "dev.wallpaperengine.wallpaper-pairing",
          kSecAttrAccount as String: host]
     }
     static func read(_ host: String) -> WallpaperPairing? {

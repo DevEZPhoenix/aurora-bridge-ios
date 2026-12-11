@@ -41,7 +41,7 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Aurora Bridge").font(.system(size: 25, weight: .bold))
+                Text("Wallpaper Engine").font(.system(size: 25, weight: .bold))
                 Spacer()
                 if tab == 0 { Text("\(library.local.count + wallpaper.packages.count)").foregroundStyle(Theme.secondary) }
             }.padding(.horizontal, 20).frame(height: 66).background(Theme.bar)
@@ -93,7 +93,7 @@ struct ContentView: View {
                 case .failure(let error): library.message = error.localizedDescription
                 }
             }
-            .alert("Aurora Bridge", isPresented: Binding(get: { library.message != nil && !connecting }, set: { if !$0 { library.message = nil } })) {
+            .alert("Wallpaper Engine", isPresented: Binding(get: { library.message != nil && !connecting }, set: { if !$0 { library.message = nil } })) {
                 Button("Aceptar") { library.message = nil }
             } message: { Text(library.message ?? "") }
             .onAppear {
@@ -147,7 +147,7 @@ struct ContentView: View {
                         Label(package.title, systemImage: "shippingbox.fill").font(.headline)
                         Text(package.record.message ?? "Fondo recibido; revisando el formato…")
                             .font(.subheadline).foregroundStyle(Theme.secondary)
-                        Text("En el PC: clic derecho en este fondo → Enviar a dispositivo móvil → Aurora iPhone → Alto rendimiento. Equilibrada y Calidad alta envían una escena que iOS no puede reproducir.")
+                        Text("En el PC: clic derecho en este fondo → Enviar a dispositivo móvil → iPhone → Alto rendimiento. Equilibrada y Calidad alta envían una escena que iOS no puede reproducir.")
                             .font(.subheadline)
                         HStack {
                             ShareLink(item: package.url) { Label("Compartir", systemImage: "square.and.arrow.up") }
@@ -241,8 +241,8 @@ struct ContentView: View {
                     Label("Tus vídeos, desde el PC", systemImage: "desktopcomputer").font(.title2.bold())
                     Text("El puente puede compartir vídeos MP4, MOV y M4V de una carpeta que tú elijas, incluidos vídeos compatibles de tu biblioteca local.")
                     Text("La conexión directa experimental usa el PIN de Wallpaper Engine. Envía escenas con Alto rendimiento para recibir un vídeo prerenderizado. Las escenas interactivas y los fondos web no se reproducen en esta versión.")
-                    Text("Al recibir un fondo, Aurora crea automáticamente una Live Photo y la guarda en Fotos. Después se abre Ajustes → Fondo de pantalla para que la apliques. También puedes mantener pulsado un fondo y elegir «Aplicar como fondo». iOS no permite fondos animados continuos; la Live Photo se anima brevemente al despertar la pantalla de bloqueo.")
-                    Text("Aurora Bridge 0.5 · Proyecto independiente").font(.footnote).foregroundStyle(Theme.secondary)
+                    Text("Al recibir un fondo, la app crea automáticamente una Live Photo y la guarda en Fotos. Después se abre Ajustes → Fondo de pantalla para que la apliques. También puedes mantener pulsado un fondo y elegir «Aplicar como fondo». iOS no permite fondos animados continuos; la Live Photo se anima brevemente al despertar la pantalla de bloqueo.")
+                    Text("Wallpaper Engine 0.5").font(.footnote).foregroundStyle(Theme.secondary)
                 }.padding(24)
             }.background(Theme.background).navigationTitle("Información").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Cerrar") { information = false } }

@@ -1,6 +1,6 @@
-# Aurora Bridge 0.5
+# Wallpaper Engine 0.5
 
-Cliente iPhone independiente para vincularse con Wallpaper Engine de Windows usando su PIN, recibir fondos prerenderizados y aplicarlos como fondo animado (Live Photo) o foto fija. No es un producto oficial ni incorpora el motor de escenas de Wallpaper Engine.
+Cliente iPhone para vincularse con Wallpaper Engine de Windows usando su PIN, recibir fondos prerenderizados y aplicarlos como fondo animado (Live Photo) o foto fija.
 
 ## Qué corrige la versión 0.5
 
@@ -21,7 +21,7 @@ Cliente iPhone independiente para vincularse con Wallpaper Engine de Windows usa
 
 ## Actualizar y vincular
 
-Instala el IPA sobre Aurora Bridge sin desinstalar la app para conservar los archivos. El IPA publicado no lleva firma: Sideloadly lo firma para el iPhone con tu cuenta. Con perfil gratuito debe renovarse antes de siete días. No compartas tus credenciales de Apple ni las incluyas en este repositorio.
+Instala el IPA sobre Wallpaper Engine sin desinstalar la app para conservar los archivos. El IPA publicado no lleva firma: Sideloadly lo firma para el iPhone con tu cuenta. Con perfil gratuito debe renovarse antes de siete días. No compartas tus credenciales de Apple ni las incluyas en este repositorio.
 
 Si vienes de 0.3, vincula una última vez: esa versión no guardaba los datos necesarios para reconectar. En Windows abre Dispositivo → Conectar otro dispositivo. En Aurora escribe la IPv4 privada del PC y el PIN mostrado. Mantén los dos equipos en la misma Wi-Fi.
 
@@ -41,7 +41,7 @@ Abre un vídeo en Fondos → **Preparar fondo para el iPhone** (también accesib
 
 Después pulsa **Abrir Ajustes de fondo** o ve manualmente a **Ajustes → Fondo de pantalla → Añadir nuevo fondo → Live Photo** y elige la recién creada. La Live Photo se anima al despertar la pantalla de bloqueo o al mantener presionado. iOS decide qué Live Photos admiten movimiento; una conversión válida no garantiza esa elegibilidad. Si el sistema rechaza el movimiento, utiliza la foto fija.
 
-**Sobre la animación**: iOS no permite fondos de pantalla continuamente animados como Android. La Live Photo reproduce un fragmento de hasta 3 segundos al despertar la pantalla de bloqueo. No hay bucle permanente ni en la pantalla de inicio. Esta es una restricción de iOS, no de Aurora Bridge.
+**Sobre la animación**: iOS no permite fondos de pantalla continuamente animados como Android. La Live Photo reproduce un fragmento de hasta 3 segundos al despertar la pantalla de bloqueo. No hay bucle permanente ni en la pantalla de inicio. Esta es una restricción de iOS, no de Wallpaper Engine.
 
 Guía oficial: https://support.apple.com/es-mx/120734
 
@@ -55,7 +55,7 @@ Guía oficial: https://support.apple.com/es-mx/120734
 
 ## Compilar desde Windows
 
-El flujo `.github/workflows/build-ipa.yml` usa un ejecutor macOS de GitHub, ejecuta las pruebas, genera el proyecto con XcodeGen y compila para iPhone y simulador. Desde GitHub Actions ejecuta Build iPhone IPA y descarga AuroraBridge-unsigned-ipa. El mínimo de iOS es 17.
+El flujo `.github/workflows/build-ipa.yml` usa un ejecutor macOS de GitHub, ejecuta las pruebas, genera el proyecto con XcodeGen y compila para iPhone y simulador. Desde GitHub Actions ejecuta Build iPhone IPA y descarga WallpaperEngine-unsigned-ipa. El mínimo de iOS es 17.
 
 ## Puente de vídeos alternativo
 

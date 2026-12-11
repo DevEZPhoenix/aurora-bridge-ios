@@ -1,4 +1,4 @@
-"""Puente local de vídeos para Aurora Bridge; Python 3.11+, sin dependencias."""
+"""Puente local de vídeos para Wallpaper Engine; Python 3.11+, sin dependencias."""
 import argparse
 import hashlib
 import hmac
@@ -161,7 +161,7 @@ def main():
         from zeroconf import Zeroconf, ServiceInfo
         if args.host not in ("127.0.0.1", "0.0.0.0"):
             discovery = Zeroconf(interfaces=[args.host])
-            service = ServiceInfo("_aurorabridge._tcp.local.", f"{args.name}._aurorabridge._tcp.local.",
+            service = ServiceInfo("_wallpaperengine._tcp.local.", f"{args.name}._wallpaperengine._tcp.local.",
                                   addresses=[socket.inet_aton(args.host)], port=args.port,
                                   properties={"version": "2"})
             discovery.register_service(service, allow_name_change=True)

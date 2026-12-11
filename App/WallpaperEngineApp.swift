@@ -4,7 +4,7 @@ import Photos
 import UniformTypeIdentifiers
 
 @main
-struct AuroraBridgeApp: App {
+struct WallpaperEngineApp: App {
     var body: some Scene { WindowGroup { ContentView() } }
 }
 
@@ -56,7 +56,7 @@ final class Library: ObservableObject {
     func saveLivePhoto(from videoURL: URL, title: String) async throws {
         let permission = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard permission == .authorized || permission == .limited else {
-            throw BridgeError(message: "Permite acceso a Fotos en Ajustes → Apps → Aurora Bridge para fondos automáticos.")
+            throw BridgeError(message: "Permite acceso a Fotos en Ajustes → Apps → Wallpaper Engine para fondos automáticos.")
         }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

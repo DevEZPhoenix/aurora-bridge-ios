@@ -27,20 +27,20 @@ jobs:
         run: xcodegen generate
       - name: Build for real iPhone
         run: >-
-          xcodebuild -project AuroraBridge.xcodeproj -scheme AuroraBridge
+          xcodebuild -project WallpaperEngine.xcodeproj -scheme WallpaperEngine
           -configuration Release -sdk iphoneos -destination 'generic/platform=iOS'
           -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - name: Package unsigned IPA for local signing
         run: |
           mkdir -p package/Payload
-          cp -R build/Build/Products/Release-iphoneos/AuroraBridge.app package/Payload/
-          test -f package/Payload/AuroraBridge.app/AuroraBridge
+          cp -R build/Build/Products/Release-iphoneos/WallpaperEngine.app package/Payload/
+          test -f package/Payload/WallpaperEngine.app/WallpaperEngine
           cd package
-          zip -qry ../AuroraBridge-unsigned.ipa Payload
+          zip -qry ../WallpaperEngine-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: AuroraBridge-unsigned-ipa
-          path: AuroraBridge-unsigned.ipa
+          name: WallpaperEngine-unsigned-ipa
+          path: WallpaperEngine-unsigned.ipa
           if-no-files-found: error
       - name: Build simulator preview
         run: |
@@ -53,29 +53,29 @@ jobs:
               out.write('SIMULATOR_ID=' + chosen['udid'] + '\n')
           print(chosen['name'], chosen['udid'])
           PY
-          xcodebuild -project AuroraBridge.xcodeproj -scheme AuroraBridge -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath simulator CODE_SIGNING_ALLOWED=NO build > simulator-build.log 2>&1 || { cat simulator-build.log; exit 1; }
+          xcodebuild -project WallpaperEngine.xcodeproj -scheme WallpaperEngine -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath simulator CODE_SIGNING_ALLOWED=NO build > simulator-build.log 2>&1 || { cat simulator-build.log; exit 1; }
       - name: Capture app screens
         run: |
           xcrun simctl boot "$SIMULATOR_ID" || true
           xcrun simctl bootstatus "$SIMULATOR_ID" -b
           xcrun simctl status_bar "$SIMULATOR_ID" override --time '9:41' --batteryState charged --batteryLevel 100
-          xcrun simctl install "$SIMULATOR_ID" simulator/Build/Products/Debug-iphonesimulator/AuroraBridge.app
+          xcrun simctl install "$SIMULATOR_ID" simulator/Build/Products/Debug-iphonesimulator/WallpaperEngine.app
           mkdir -p screenshots
-          xcrun simctl launch "$SIMULATOR_ID" dev.aurorabridge.preview
+          xcrun simctl launch "$SIMULATOR_ID" dev.wallpaperengine.app
           sleep 5
           xcrun simctl io "$SIMULATOR_ID" screenshot screenshots/01-add.png
-          xcrun simctl terminate "$SIMULATOR_ID" dev.aurorabridge.preview
-          xcrun simctl launch "$SIMULATOR_ID" dev.aurorabridge.preview --show-connect
+          xcrun simctl terminate "$SIMULATOR_ID" dev.wallpaperengine.app
+          xcrun simctl launch "$SIMULATOR_ID" dev.wallpaperengine.app --show-connect
           sleep 5
           xcrun simctl io "$SIMULATOR_ID" screenshot screenshots/02-connect.png
-          xcrun simctl terminate "$SIMULATOR_ID" dev.aurorabridge.preview
-          xcrun simctl launch "$SIMULATOR_ID" dev.aurorabridge.preview --show-connect --show-pin
+          xcrun simctl terminate "$SIMULATOR_ID" dev.wallpaperengine.app
+          xcrun simctl launch "$SIMULATOR_ID" dev.wallpaperengine.app --show-connect --show-pin
           sleep 5
           xcrun simctl io "$SIMULATOR_ID" screenshot screenshots/03-pin-preview.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: AuroraBridge-simulator-previews
+          name: WallpaperEngine-simulator-previews
           path: |
             screenshots/*.png
             simulator-build.log
