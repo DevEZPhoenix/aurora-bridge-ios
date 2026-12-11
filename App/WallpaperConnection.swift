@@ -156,7 +156,7 @@ struct ReceivedPackage: Identifiable {
                 try await library.saveLivePhoto(from: savedURL, title: name ?? title)
                 status = "\(name ?? title) guardado como Live Photo."
                 if let settingsURL = URL(string: "App-Prefs:root=Wallpaper") {
-                    UIApplication.shared.open(settingsURL)
+                    await UIApplication.shared.open(settingsURL)
                 }
             } catch {
                 status = "\(name ?? title) listo en Fondos. \(error.localizedDescription)"
